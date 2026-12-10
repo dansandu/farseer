@@ -37,6 +37,10 @@ struct ProgramArgument
     std::string ProgramArgumentValues::* value;
 };
 
+// The service runner supplies its executable path, the service library path and the service name before the service
+// arguments.
+constexpr auto firstServiceArgumentIndex = 3;
+
 int generateProtocolSourceFiles(const int argumentsCount, const char* const* const arguments)
 {
     const auto programArguments = std::vector<ProgramArgument>{
@@ -72,7 +76,7 @@ int generateProtocolSourceFiles(const int argumentsCount, const char* const* con
         },
     };
 
-    if (argumentsCount == 0)
+    if (argumentsCount <= firstServiceArgumentIndex)
     {
         std::cout << "Generate C++ source from a given protocol definition file." << std::endl << std::endl;
 
@@ -87,7 +91,7 @@ int generateProtocolSourceFiles(const int argumentsCount, const char* const* con
 
     auto values = ProgramArgumentValues{};
 
-    auto index = 0;
+    auto index = firstServiceArgumentIndex;
 
     while (index < argumentsCount)
     {

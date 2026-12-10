@@ -9,7 +9,6 @@ using dansandu::farseer::expected::responseAbortedErrorCode;
 using dansandu::farseer::expected::responseAbortedErrorMessage;
 using dansandu::farseer::expected::responseTimeoutErrorCode;
 using dansandu::farseer::expected::responseTimeoutErrorMessage;
-using dansandu::journey::exception::WideException;
 
 namespace dansandu::farseer
 {
@@ -154,13 +153,6 @@ void wrapInTryCatchAndInvokeProtocolConsumer(
     try
     {
         protocolConsumer(std::move(protocol));
-    }
-    catch (const WideException& exception)
-    {
-        LOG_ERROR(
-            "While invoking the consumer for the protocol with identifier ", protocolIdentifier,
-            " a wide exception was caught with the message: ", exception.getMessage()
-        );
     }
     catch (const std::exception& exception)
     {

@@ -45,30 +45,21 @@ void insertResponseConsumer(
 
 }
 
-TEST_CASE("protocol_reader")
+TEST_CLASS(ProtocolReaderTest)
 {
-    auto inboundBytes = std::vector<uint8_t>{};
-
-    auto outboundBytes = std::vector<uint8_t>{};
-
-    auto responseConsumerContainer = ResponseConsumerContainer{};
-
-    auto protocolReader = ProtocolReader{};
-
-    const auto noDeadline = std::optional<std::chrono::steady_clock::time_point>{};
-
-    SECTION("empty message")
+public:
+    TEST_METHOD(empty_message)
     {
-        EmptyMessage::Metadata::serializeWithHeader(EmptyMessage{}, inboundBytes);
+        EmptyMessage::Metadata::serializeWithHeader(EmptyMessage{}, inboundBytes_);
 
         auto protocol = std::any{};
 
-        protocolReader.registerInboundMessageConsumer(
+        protocolReader_.registerInboundMessageConsumer(
             EmptyMessage::Metadata::getProtocolIdentifier(),
             [&protocol](std::any&& inboundMessage) { protocol = std::move(inboundMessage); }
         );
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(protocol.has_value());
 
@@ -76,28 +67,28 @@ TEST_CASE("protocol_reader")
 
         static_cast<void>(actualMessage);
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
     }
 
-    SECTION("static message")
+    TEST_METHOD(static_message)
     {
         const auto message = StaticMessage{
             .integer = -129,
             .boolean = true,
         };
 
-        StaticMessage::Metadata::serializeWithHeader(message, inboundBytes);
+        StaticMessage::Metadata::serializeWithHeader(message, inboundBytes_);
 
         auto protocol = std::any{};
 
-        protocolReader.registerInboundMessageConsumer(
+        protocolReader_.registerInboundMessageConsumer(
             StaticMessage::Metadata::getProtocolIdentifier(),
             [&protocol](std::any&& inboundMessage) { protocol = std::move(inboundMessage); }
         );
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(protocol.has_value());
 
@@ -107,12 +98,12 @@ TEST_CASE("protocol_reader")
 
         REQUIRE(actualMessage.boolean == message.boolean);
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
     }
 
-    SECTION("partial static message")
+    TEST_METHOD(partial_static_message)
     {
         const auto message = StaticMessage{
             .integer = 493042,
@@ -123,26 +114,26 @@ TEST_CASE("protocol_reader")
 
         auto protocol = std::any{};
 
-        protocolReader.registerInboundMessageConsumer(
+        protocolReader_.registerInboundMessageConsumer(
             StaticMessage::Metadata::getProtocolIdentifier(),
             [&protocol](std::any&& inboundMessage) { protocol = std::move(inboundMessage); }
         );
 
         const auto halfBytesCount = messageBytes.size() / 2uz;
 
-        inboundBytes.insert(inboundBytes.end(), messageBytes.cbegin(), messageBytes.cbegin() + halfBytesCount);
+        inboundBytes_.insert(inboundBytes_.end(), messageBytes.cbegin(), messageBytes.cbegin() + halfBytesCount);
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(!protocol.has_value());
 
-        REQUIRE(inboundBytes.size() == halfBytesCount);
+        REQUIRE(inboundBytes_.size() == halfBytesCount);
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
 
-        inboundBytes.insert(inboundBytes.end(), messageBytes.cbegin() + halfBytesCount, messageBytes.cend());
+        inboundBytes_.insert(inboundBytes_.end(), messageBytes.cbegin() + halfBytesCount, messageBytes.cend());
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(protocol.has_value());
 
@@ -152,12 +143,12 @@ TEST_CASE("protocol_reader")
 
         REQUIRE(actualMessage.boolean == message.boolean);
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
     }
 
-    SECTION("dynamic message")
+    TEST_METHOD(dynamic_message)
     {
         const auto message = DynamicMessage{
             .messages =
@@ -174,16 +165,16 @@ TEST_CASE("protocol_reader")
             .name = "dynamic message",
         };
 
-        DynamicMessage::Metadata::serializeWithHeader(message, inboundBytes);
+        DynamicMessage::Metadata::serializeWithHeader(message, inboundBytes_);
 
         auto protocol = std::any{};
 
-        protocolReader.registerInboundMessageConsumer(
+        protocolReader_.registerInboundMessageConsumer(
             DynamicMessage::Metadata::getProtocolIdentifier(),
             [&protocol](std::any&& inboundMessage) { protocol = std::move(inboundMessage); }
         );
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(protocol.has_value());
 
@@ -201,12 +192,12 @@ TEST_CASE("protocol_reader")
 
         REQUIRE(actualMessage.name == message.name);
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
     }
 
-    SECTION("partial dynamic message")
+    TEST_METHOD(partial_dynamic_message)
     {
         const auto message = DynamicMessage{
             .messages =
@@ -227,26 +218,26 @@ TEST_CASE("protocol_reader")
 
         auto protocol = std::any{};
 
-        protocolReader.registerInboundMessageConsumer(
+        protocolReader_.registerInboundMessageConsumer(
             DynamicMessage::Metadata::getProtocolIdentifier(),
             [&protocol](std::any&& inboundMessage) { protocol = std::move(inboundMessage); }
         );
 
         const auto halfBytesCount = messageBytes.size() / 2uz;
 
-        inboundBytes.insert(inboundBytes.end(), messageBytes.cbegin(), messageBytes.cbegin() + halfBytesCount);
+        inboundBytes_.insert(inboundBytes_.end(), messageBytes.cbegin(), messageBytes.cbegin() + halfBytesCount);
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(!protocol.has_value());
 
-        REQUIRE(inboundBytes.size() == halfBytesCount);
+        REQUIRE(inboundBytes_.size() == halfBytesCount);
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
 
-        inboundBytes.insert(inboundBytes.end(), messageBytes.cbegin() + halfBytesCount, messageBytes.cend());
+        inboundBytes_.insert(inboundBytes_.end(), messageBytes.cbegin() + halfBytesCount, messageBytes.cend());
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(protocol.has_value());
 
@@ -264,12 +255,12 @@ TEST_CASE("protocol_reader")
 
         REQUIRE(actualMessage.name == message.name);
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
     }
 
-    SECTION("successful request")
+    TEST_METHOD(successful_request)
     {
         const auto request = MyRequest{
             .user = "Sophie",
@@ -285,13 +276,13 @@ TEST_CASE("protocol_reader")
 
         const auto sequenceNumber = ProtocolSequenceNumber{17};
 
-        MyRequest::Metadata::serializeWithHeader(request, sequenceNumber, inboundBytes);
+        MyRequest::Metadata::serializeWithHeader(request, sequenceNumber, inboundBytes_);
 
         const auto responseBytes = MyRequest::Response::Metadata::serializeWithHeader(response, sequenceNumber);
 
         auto protocol = std::any{};
 
-        protocolReader.registerInboundRequestConsumer(
+        protocolReader_.registerInboundRequestConsumer(
             MyRequest::Metadata::getProtocolIdentifier(),
             [&protocol, &response](std::any&& inboundRequest)
             {
@@ -300,7 +291,7 @@ TEST_CASE("protocol_reader")
             }
         );
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(protocol.has_value());
 
@@ -310,12 +301,12 @@ TEST_CASE("protocol_reader")
 
         REQUIRE(actualRequest.password == request.password);
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(outboundBytes == responseBytes);
+        REQUIRE(outboundBytes_ == responseBytes);
     }
 
-    SECTION("failed request")
+    TEST_METHOD(failed_request)
     {
         const auto request = MyRequest{
             .user = "Jason",
@@ -326,13 +317,13 @@ TEST_CASE("protocol_reader")
 
         const auto sequenceNumber = ProtocolSequenceNumber{49388};
 
-        MyRequest::Metadata::serializeWithHeader(request, sequenceNumber, inboundBytes);
+        MyRequest::Metadata::serializeWithHeader(request, sequenceNumber, inboundBytes_);
 
         const auto responseBytes = MyRequest::Response::Metadata::serializeWithHeader(response, sequenceNumber);
 
         auto protocol = std::any{};
 
-        protocolReader.registerInboundRequestConsumer(
+        protocolReader_.registerInboundRequestConsumer(
             MyRequest::Metadata::getProtocolIdentifier(),
             [&protocol, &response](std::any&& inboundRequest)
             {
@@ -341,7 +332,7 @@ TEST_CASE("protocol_reader")
             }
         );
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(protocol.has_value());
 
@@ -351,12 +342,12 @@ TEST_CASE("protocol_reader")
 
         REQUIRE(actualRequest.password == request.password);
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(outboundBytes == responseBytes);
+        REQUIRE(outboundBytes_ == responseBytes);
     }
 
-    SECTION("successful response")
+    TEST_METHOD(successful_response)
     {
         const auto response = Expected<MyRequest::Response>::fromSuccess(
             MyRequest::Response{
@@ -367,16 +358,16 @@ TEST_CASE("protocol_reader")
 
         const auto sequenceNumber = ProtocolSequenceNumber{1111};
 
-        MyRequest::Response::Metadata::serializeWithHeader(response, sequenceNumber, inboundBytes);
+        MyRequest::Response::Metadata::serializeWithHeader(response, sequenceNumber, inboundBytes_);
 
         auto protocol = std::any{};
 
         insertResponseConsumer<MyRequest>(
-            responseConsumerContainer, sequenceNumber, noDeadline,
+            responseConsumerContainer_, sequenceNumber, noDeadline_,
             [&protocol](std::any&& inboundResponse) { protocol = std::move(inboundResponse); }
         );
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(protocol.has_value());
 
@@ -388,27 +379,27 @@ TEST_CASE("protocol_reader")
 
         REQUIRE(actualResponse.getValue().authenticationToken == response.getValue().authenticationToken);
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
     }
 
-    SECTION("failed response")
+    TEST_METHOD(failed_response)
     {
         const auto response = Expected<MyRequest::Response>::fromFailure(13, "Invalid password");
 
         const auto sequenceNumber = ProtocolSequenceNumber{68958};
 
-        MyRequest::Response::Metadata::serializeWithHeader(response, sequenceNumber, inboundBytes);
+        MyRequest::Response::Metadata::serializeWithHeader(response, sequenceNumber, inboundBytes_);
 
         auto protocol = std::any{};
 
         insertResponseConsumer<MyRequest>(
-            responseConsumerContainer, sequenceNumber, noDeadline,
+            responseConsumerContainer_, sequenceNumber, noDeadline_,
             [&protocol](std::any&& inboundResponse) { protocol = std::move(inboundResponse); }
         );
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(protocol.has_value());
 
@@ -420,12 +411,12 @@ TEST_CASE("protocol_reader")
 
         REQUIRE(actualResponse.getErrorMessage() == response.getErrorMessage());
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
     }
 
-    SECTION("partial successful response")
+    TEST_METHOD(partial_successful_response)
     {
         const auto response = Expected<MyRequest::Response>::fromSuccess(
             MyRequest::Response{
@@ -441,25 +432,25 @@ TEST_CASE("protocol_reader")
         auto protocol = std::any{};
 
         insertResponseConsumer<MyRequest>(
-            responseConsumerContainer, sequenceNumber, noDeadline,
+            responseConsumerContainer_, sequenceNumber, noDeadline_,
             [&protocol](std::any&& inboundResponse) { protocol = std::move(inboundResponse); }
         );
 
         const auto halfBytesCount = responseBytes.size() / 2uz;
 
-        inboundBytes.insert(inboundBytes.end(), responseBytes.cbegin(), responseBytes.cbegin() + halfBytesCount);
+        inboundBytes_.insert(inboundBytes_.end(), responseBytes.cbegin(), responseBytes.cbegin() + halfBytesCount);
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(!protocol.has_value());
 
-        REQUIRE(inboundBytes.size() == halfBytesCount);
+        REQUIRE(inboundBytes_.size() == halfBytesCount);
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
 
-        inboundBytes.insert(inboundBytes.end(), responseBytes.cbegin() + halfBytesCount, responseBytes.cend());
+        inboundBytes_.insert(inboundBytes_.end(), responseBytes.cbegin() + halfBytesCount, responseBytes.cend());
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(protocol.has_value());
 
@@ -471,12 +462,12 @@ TEST_CASE("protocol_reader")
 
         REQUIRE(actualResponse.getValue().authenticationToken == response.getValue().authenticationToken);
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
     }
 
-    SECTION("partial failed response")
+    TEST_METHOD(partial_failed_response)
     {
         const auto response = Expected<MyRequest::Response>::fromFailure(825828, "some error message");
 
@@ -487,25 +478,25 @@ TEST_CASE("protocol_reader")
         auto protocol = std::any{};
 
         insertResponseConsumer<MyRequest>(
-            responseConsumerContainer, sequenceNumber, noDeadline,
+            responseConsumerContainer_, sequenceNumber, noDeadline_,
             [&protocol](std::any&& inboundResponse) { protocol = std::move(inboundResponse); }
         );
 
         const auto halfBytesCount = responseBytes.size() / 2uz;
 
-        inboundBytes.insert(inboundBytes.end(), responseBytes.cbegin(), responseBytes.cbegin() + halfBytesCount);
+        inboundBytes_.insert(inboundBytes_.end(), responseBytes.cbegin(), responseBytes.cbegin() + halfBytesCount);
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(!protocol.has_value());
 
-        REQUIRE(inboundBytes.size() == halfBytesCount);
+        REQUIRE(inboundBytes_.size() == halfBytesCount);
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
 
-        inboundBytes.insert(inboundBytes.end(), responseBytes.cbegin() + halfBytesCount, responseBytes.cend());
+        inboundBytes_.insert(inboundBytes_.end(), responseBytes.cbegin() + halfBytesCount, responseBytes.cend());
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(protocol.has_value());
 
@@ -517,12 +508,12 @@ TEST_CASE("protocol_reader")
 
         REQUIRE(actualResponse.getErrorMessage() == response.getErrorMessage());
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
     }
 
-    SECTION("partial request")
+    TEST_METHOD(partial_request)
     {
         const auto request = MyRequest{
             .user = "Emma",
@@ -544,7 +535,7 @@ TEST_CASE("protocol_reader")
 
         auto protocol = std::any{};
 
-        protocolReader.registerInboundRequestConsumer(
+        protocolReader_.registerInboundRequestConsumer(
             MyRequest::Metadata::getProtocolIdentifier(),
             [&protocol, &response](std::any&& inboundRequest)
             {
@@ -555,19 +546,19 @@ TEST_CASE("protocol_reader")
 
         const auto halfBytesCount = requestBytes.size() / 2uz;
 
-        inboundBytes.insert(inboundBytes.end(), requestBytes.cbegin(), requestBytes.cbegin() + halfBytesCount);
+        inboundBytes_.insert(inboundBytes_.end(), requestBytes.cbegin(), requestBytes.cbegin() + halfBytesCount);
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(!protocol.has_value());
 
-        REQUIRE(inboundBytes.size() == halfBytesCount);
+        REQUIRE(inboundBytes_.size() == halfBytesCount);
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
 
-        inboundBytes.insert(inboundBytes.end(), requestBytes.cbegin() + halfBytesCount, requestBytes.cend());
+        inboundBytes_.insert(inboundBytes_.end(), requestBytes.cbegin() + halfBytesCount, requestBytes.cend());
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(protocol.has_value());
 
@@ -577,12 +568,12 @@ TEST_CASE("protocol_reader")
 
         REQUIRE(actualRequest.password == request.password);
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(outboundBytes == responseBytes);
+        REQUIRE(outboundBytes_ == responseBytes);
     }
 
-    SECTION("one shot response consumer is removed after use")
+    TEST_METHOD(one_shot_response_consumer_is_removed_after_use)
     {
         const auto response = Expected<MyRequest::Response>::fromSuccess(
             MyRequest::Response{
@@ -596,15 +587,15 @@ TEST_CASE("protocol_reader")
         const auto responseBytes = MyRequest::Response::Metadata::serializeWithHeader(response, sequenceNumber);
 
         const auto noConsumerLogs = std::vector<Log>{
-            Log{Level::debug, L"Successfully read the response protocol 1498178261"},
-            Log{Level::warning, L"The response protocol with identifier 1498178261 and sequence number 3030 will be "
-                                L"skipped because no consumer was found possibly due to a timeout"},
+            Log{Level::debug, "Successfully read the response protocol 1498178261"},
+            Log{Level::warning, "The response protocol with identifier 1498178261 and sequence number 3030 will be "
+                                "skipped because no consumer was found possibly due to a timeout"},
         };
 
-        inboundBytes = responseBytes;
+        inboundBytes_ = responseBytes;
 
-        REQUIRE_LOG(
-            noConsumerLogs, protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer)
+        REQUIRE_LOGGING(
+            noConsumerLogs, protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_)
         );
 
         auto responses = std::vector<Expected<MyRequest::Response>>{};
@@ -612,11 +603,11 @@ TEST_CASE("protocol_reader")
         const auto consumer = [&responses](std::any&& response)
         { responses.push_back(std::any_cast<Expected<MyRequest::Response>>(response)); };
 
-        insertResponseConsumer<MyRequest>(responseConsumerContainer, sequenceNumber, noDeadline, consumer);
+        insertResponseConsumer<MyRequest>(responseConsumerContainer_, sequenceNumber, noDeadline_, consumer);
 
         REQUIRE_THROW(
             ProtocolConsumerAlreadyRegisteredError,
-            insertResponseConsumer<MyRequest>(responseConsumerContainer, sequenceNumber, noDeadline, consumer)
+            insertResponseConsumer<MyRequest>(responseConsumerContainer_, sequenceNumber, noDeadline_, consumer)
         );
 
         REQUIRE(responses.size() == 1uz);
@@ -625,26 +616,26 @@ TEST_CASE("protocol_reader")
 
         REQUIRE(responses.at(0).getErrorCode() == responseAbortedErrorCode);
 
-        inboundBytes = responseBytes;
+        inboundBytes_ = responseBytes;
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(responses.size() == 2uz);
 
         REQUIRE(responses.at(1).success());
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
 
-        inboundBytes = responseBytes;
+        inboundBytes_ = responseBytes;
 
-        REQUIRE_LOG(
-            noConsumerLogs, protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer)
+        REQUIRE_LOGGING(
+            noConsumerLogs, protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_)
         );
     }
 
-    SECTION("interleaved partial messages from sockets sharing a reader")
+    TEST_METHOD(interleaved_partial_messages_from_sockets_sharing_a_reader)
     {
         auto firstInboundBytes = std::vector<uint8_t>{};
 
@@ -670,7 +661,7 @@ TEST_CASE("protocol_reader")
 
         auto messages = std::vector<StaticMessage>{};
 
-        protocolReader.registerInboundMessageConsumer(
+        protocolReader_.registerInboundMessageConsumer(
             StaticMessage::Metadata::getProtocolIdentifier(), [&messages](std::any&& inboundMessage)
             { messages.push_back(std::any_cast<const StaticMessage&>(inboundMessage)); }
         );
@@ -687,9 +678,9 @@ TEST_CASE("protocol_reader")
             secondInboundBytes.end(), secondBytes.cbegin(), secondBytes.cbegin() + secondHalfBytesCount
         );
 
-        protocolReader.readInboundBytes(firstInboundBytes, firstOutboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(firstInboundBytes, firstOutboundBytes, responseConsumerContainer_);
 
-        protocolReader.readInboundBytes(secondInboundBytes, secondOutboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(secondInboundBytes, secondOutboundBytes, responseConsumerContainer_);
 
         REQUIRE(firstInboundBytes.size() == firstHalfBytesCount);
 
@@ -701,9 +692,9 @@ TEST_CASE("protocol_reader")
             secondInboundBytes.end(), secondBytes.cbegin() + secondHalfBytesCount, secondBytes.cend()
         );
 
-        protocolReader.readInboundBytes(firstInboundBytes, firstOutboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(firstInboundBytes, firstOutboundBytes, responseConsumerContainer_);
 
-        protocolReader.readInboundBytes(secondInboundBytes, secondOutboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(secondInboundBytes, secondOutboundBytes, responseConsumerContainer_);
 
         REQUIRE(messages.size() == 2uz);
 
@@ -724,7 +715,7 @@ TEST_CASE("protocol_reader")
         REQUIRE(secondOutboundBytes.empty());
     }
 
-    SECTION("reads all available protocols in inbound bytes")
+    TEST_METHOD(reads_all_available_protocols_in_inbound_bytes)
     {
         const auto firstMessage = StaticMessage{
             .integer = -3894,
@@ -749,20 +740,20 @@ TEST_CASE("protocol_reader")
 
         const auto thirdHalfBytesCount = thirdBytes.size() / 2uz;
 
-        inboundBytes = firstBytes;
+        inboundBytes_ = firstBytes;
 
-        inboundBytes.insert(inboundBytes.end(), secondBytes.cbegin(), secondBytes.cend());
+        inboundBytes_.insert(inboundBytes_.end(), secondBytes.cbegin(), secondBytes.cend());
 
-        inboundBytes.insert(inboundBytes.end(), thirdBytes.cbegin(), thirdBytes.cbegin() + thirdHalfBytesCount);
+        inboundBytes_.insert(inboundBytes_.end(), thirdBytes.cbegin(), thirdBytes.cbegin() + thirdHalfBytesCount);
 
         auto messages = std::vector<StaticMessage>{};
 
-        protocolReader.registerInboundMessageConsumer(
+        protocolReader_.registerInboundMessageConsumer(
             StaticMessage::Metadata::getProtocolIdentifier(), [&messages](std::any&& inboundMessage)
             { messages.push_back(std::any_cast<const StaticMessage&>(inboundMessage)); }
         );
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(messages.size() == 2uz);
 
@@ -774,13 +765,13 @@ TEST_CASE("protocol_reader")
 
         REQUIRE(messages.at(1).boolean == secondMessage.boolean);
 
-        REQUIRE(inboundBytes.size() == thirdHalfBytesCount);
+        REQUIRE(inboundBytes_.size() == thirdHalfBytesCount);
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
 
-        inboundBytes.insert(inboundBytes.end(), thirdBytes.cbegin() + thirdHalfBytesCount, thirdBytes.cend());
+        inboundBytes_.insert(inboundBytes_.end(), thirdBytes.cbegin() + thirdHalfBytesCount, thirdBytes.cend());
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(messages.size() == 3uz);
 
@@ -788,12 +779,12 @@ TEST_CASE("protocol_reader")
 
         REQUIRE(messages.at(2).boolean == thirdMessage.boolean);
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
     }
 
-    SECTION("second message is consumed even if the first message consumer throws")
+    TEST_METHOD(second_message_is_consumed_even_if_the_first_message_consumer_throws)
     {
         const auto expectedMessages = std::vector<StaticMessage>{
             StaticMessage{
@@ -808,7 +799,7 @@ TEST_CASE("protocol_reader")
 
         auto actualMessages = std::vector<StaticMessage>{};
 
-        protocolReader.registerInboundMessageConsumer(
+        protocolReader_.registerInboundMessageConsumer(
             StaticMessage::Metadata::getProtocolIdentifier(),
             [&, calls = 0](std::any&& inboundMessage) mutable
             {
@@ -829,19 +820,19 @@ TEST_CASE("protocol_reader")
 
         const auto secondBytes = StaticMessage::Metadata::serializeWithHeader(expectedMessages.at(1));
 
-        inboundBytes = firstBytes;
+        inboundBytes_ = firstBytes;
 
-        inboundBytes.insert(inboundBytes.end(), secondBytes.cbegin(), secondBytes.cend());
+        inboundBytes_.insert(inboundBytes_.end(), secondBytes.cbegin(), secondBytes.cend());
 
         const auto expectedLogs = std::vector<Log>{
-            Log{Level::debug, L"Successfully read the message protocol 3028821238"},
-            Log{Level::error, L"While invoking the consumer for the protocol with identifier 3028821238 an exception "
-                              L"was caught with the message: oopsie"},
-            Log{Level::debug, L"Successfully read the message protocol 3028821238"},
+            Log{Level::debug, "Successfully read the message protocol 3028821238"},
+            Log{Level::error, "While invoking the consumer for the protocol with identifier 3028821238 an exception "
+                              "was caught with the message: oopsie"},
+            Log{Level::debug, "Successfully read the message protocol 3028821238"},
         };
 
-        REQUIRE_LOG(
-            expectedLogs, protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer)
+        REQUIRE_LOGGING(
+            expectedLogs, protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_)
         );
 
         REQUIRE(expectedMessages.at(0).integer == actualMessages.at(0).integer);
@@ -852,12 +843,12 @@ TEST_CASE("protocol_reader")
 
         REQUIRE(expectedMessages.at(1).boolean == actualMessages.at(1).boolean);
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(outboundBytes.empty());
+        REQUIRE(outboundBytes_.empty());
     }
 
-    SECTION("multiple requests")
+    TEST_METHOD(multiple_requests)
     {
         const auto requests = std::vector<MyRequest>{
             MyRequest{
@@ -900,7 +891,7 @@ TEST_CASE("protocol_reader")
 
         for (auto index = 0uz; index < requests.size(); ++index)
         {
-            MyRequest::Metadata::serializeWithHeader(requests.at(index), sequenceNumbers.at(index), inboundBytes);
+            MyRequest::Metadata::serializeWithHeader(requests.at(index), sequenceNumbers.at(index), inboundBytes_);
 
             MyRequest::Response::Metadata::serializeWithHeader(
                 responses.at(index), sequenceNumbers.at(index), expectedOutboundBytes
@@ -909,7 +900,7 @@ TEST_CASE("protocol_reader")
 
         auto actualRequests = std::vector<MyRequest>{};
 
-        protocolReader.registerInboundRequestConsumer(
+        protocolReader_.registerInboundRequestConsumer(
             MyRequest::Metadata::getProtocolIdentifier(),
             [&actualRequests, &responses, index = 0](std::any&& inboundRequest) mutable
             {
@@ -919,7 +910,7 @@ TEST_CASE("protocol_reader")
             }
         );
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
         REQUIRE(actualRequests.size() == 3uz);
 
@@ -935,8 +926,15 @@ TEST_CASE("protocol_reader")
 
         REQUIRE(actualRequests.at(2).password == requests.at(2).password);
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(outboundBytes == expectedOutboundBytes);
+        REQUIRE(outboundBytes_ == expectedOutboundBytes);
     }
-}
+
+private:
+    std::vector<uint8_t> inboundBytes_;
+    std::vector<uint8_t> outboundBytes_;
+    ResponseConsumerContainer responseConsumerContainer_;
+    ProtocolReader protocolReader_;
+    const std::optional<std::chrono::steady_clock::time_point> noDeadline_;
+};

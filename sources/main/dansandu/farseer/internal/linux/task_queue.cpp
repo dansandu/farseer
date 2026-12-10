@@ -42,7 +42,7 @@ int createEventFileDescriptor(EventPoll& eventPoll)
 
     if (eventFileDescriptor == -1)
     {
-        WTHROW(InternalSocketError, "Error creating event file descriptor: ", getLastErrorMessage());
+        THROW(InternalSocketError, "Error creating event file descriptor: ", getLastErrorMessage());
     }
 
     SCOPE_FAILURE([&]() { closeEventOrLog(eventFileDescriptor); });
@@ -84,7 +84,7 @@ void TaskQueue::insert(std::unique_ptr<ITask>&& task)
 
     if (writeResult == -1)
     {
-        WTHROW(InternalSocketError, "Error writing to event file descriptor: ", getLastErrorMessage());
+        THROW(InternalSocketError, "Error writing to event file descriptor: ", getLastErrorMessage());
     }
 
     auto& insertedTask = tasks_.back();
@@ -111,7 +111,7 @@ void TaskQueue::transfer(std::vector<std::unique_ptr<ITask>>& output)
 
     if (numberOfBytesRead == -1)
     {
-        WTHROW(InternalSocketError, "Error reading event: ", getLastErrorMessage());
+        THROW(InternalSocketError, "Error reading event: ", getLastErrorMessage());
     }
 
     output.insert(output.end(), std::make_move_iterator(tasks_.begin()), std::make_move_iterator(tasks_.end()));

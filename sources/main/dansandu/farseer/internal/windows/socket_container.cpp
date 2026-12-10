@@ -7,7 +7,6 @@
 
 using dansandu::farseer::exception::InternalSocketError;
 using dansandu::farseer::exception::SocketNotFoundError;
-using dansandu::journey::exception::WideException;
 
 namespace dansandu::farseer::internal::windows::socket_container
 {
@@ -18,7 +17,7 @@ Socket& SocketContainer::insertSocket(const SocketIdentifier socketIdentifier, S
 
     if (!inserted)
     {
-        WTHROW(
+        THROW(
             InternalSocketError, "Couldn't insert socket with ID ", socketIdentifier,
             " because the ID is used by another socket"
         );
@@ -36,7 +35,7 @@ Socket& SocketContainer::getSocketOrThrow(const SocketIdentifier socketIdentifie
         return position->second;
     }
 
-    WTHROW(SocketNotFoundError, "Couldn't find socket with ID ", socketIdentifier);
+    THROW(SocketNotFoundError, "Couldn't find socket with ID ", socketIdentifier);
 }
 
 bool SocketContainer::containsSocket(const SocketIdentifier socketIdentifier) const noexcept
@@ -80,13 +79,6 @@ void SocketContainer::eraseSocket(const SocketIdentifier socketIdentifier) noexc
             LOG_INFO(
                 "Socket with ID ", socketIdentifier, " and address ", socket.socket.getIpAddress(), ":",
                 socket.socket.getPort(), " was closed"
-            );
-        }
-        catch (const WideException& wideException)
-        {
-            LOG_ERROR(
-                "Wide exception was thrown while trying to close socket with ID ", socketIdentifier,
-                " with message: ", wideException.getMessage()
             );
         }
         catch (const std::exception& exception)

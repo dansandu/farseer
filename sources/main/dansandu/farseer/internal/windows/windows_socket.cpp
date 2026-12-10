@@ -9,9 +9,9 @@ using dansandu::farseer::internal::windows::error::getLastWsaErrorMessage;
 #define SOCKET_THROW_WITH_CODE(message, errorCode)                                                                     \
     throw ::dansandu::farseer::exception::InternalSocketErrorWithCode                                                  \
     {                                                                                                                  \
-        errorCode, ::dansandu::journey::exception::wformatException(                                                   \
+        errorCode, ::dansandu::journey::exception::formatException(                                                    \
                        "InternalSocketErrorWithCode",                                                                  \
-                       ::dansandu::journey::utility::wformat(                                                          \
+                       ::dansandu::journey::utility::format(                                                           \
                            message, ::dansandu::farseer::internal::windows::error::getErrorMessageFromCode(errorCode)  \
                        )                                                                                               \
                    )                                                                                                   \
@@ -55,12 +55,12 @@ WindowsSocket::WindowsSocket(const HANDLE completionPort, const SocketIdentifier
         if (completionPortResult == nullptr)
         {
             ::closesocket(socket_);
-            WTHROW(InternalSocketError, "CreateIoCompletionPort associate failed with error ", getLastErrorMessage());
+            THROW(InternalSocketError, "CreateIoCompletionPort associate failed with error ", getLastErrorMessage());
         }
     }
     else
     {
-        WTHROW(InternalSocketError, "Creating windows socket failed with error ", getLastWsaErrorMessage());
+        THROW(InternalSocketError, "Creating windows socket failed with error ", getLastWsaErrorMessage());
     }
 }
 
@@ -109,17 +109,17 @@ void WindowsSocket::listen(const std::string& ipAddress, const int port)
 {
     if (socket_ == INVALID_SOCKET)
     {
-        WTHROW(InternalSocketError, "Cannot listen on an invalid socket");
+        THROW(InternalSocketError, "Cannot listen on an invalid socket");
     }
 
     if (connectFunction_ != nullptr)
     {
-        WTHROW(InternalSocketError, "Cannot listen on a connection socket");
+        THROW(InternalSocketError, "Cannot listen on a connection socket");
     }
 
     if (acceptFunction_ != nullptr)
     {
-        WTHROW(InternalSocketError, "Socket is already listening");
+        THROW(InternalSocketError, "Socket is already listening");
     }
 
     ::sockaddr_in localAddress;
@@ -131,17 +131,17 @@ void WindowsSocket::listen(const std::string& ipAddress, const int port)
     const auto netResult = ::inet_pton(AF_INET, ipAddress.c_str(), &localAddress.sin_addr);
     if (netResult == 0)
     {
-        WTHROW(InternalSocketError, "Invalid IP address ", ipAddress);
+        THROW(InternalSocketError, "Invalid IP address ", ipAddress);
     }
     else if (netResult < 0)
     {
-        WTHROW(InternalSocketError, "inet_pton failed with error ", getLastWsaErrorMessage());
+        THROW(InternalSocketError, "inet_pton failed with error ", getLastWsaErrorMessage());
     }
 
     const auto bindResult = ::bind(socket_, reinterpret_cast<SOCKADDR*>(&localAddress), sizeof(localAddress));
     if (bindResult == SOCKET_ERROR)
     {
-        WTHROW(InternalSocketError, "Binding to socket failed with error ", getLastWsaErrorMessage());
+        THROW(InternalSocketError, "Binding to socket failed with error ", getLastWsaErrorMessage());
     }
 
     const auto maximumListeningQueueSize = 1000;
@@ -149,7 +149,7 @@ void WindowsSocket::listen(const std::string& ipAddress, const int port)
     const auto listenResult = ::listen(socket_, maximumListeningQueueSize);
     if (listenResult == SOCKET_ERROR)
     {
-        WTHROW(InternalSocketError, "Listening to socket failed with error ", getLastWsaErrorMessage());
+        THROW(InternalSocketError, "Listening to socket failed with error ", getLastWsaErrorMessage());
     }
 
     ipAddress_ = ipAddress;
@@ -167,7 +167,7 @@ void WindowsSocket::listen(const std::string& ipAddress, const int port)
     );
     if (ioResult == SOCKET_ERROR)
     {
-        WTHROW(InternalSocketError, "WSAIoctl failed with error ", getLastWsaErrorMessage());
+        THROW(InternalSocketError, "WSAIoctl failed with error ", getLastWsaErrorMessage());
     }
 }
 
@@ -178,22 +178,22 @@ WindowsSocket WindowsSocket::postAccept(
 {
     if (socket_ == INVALID_SOCKET)
     {
-        WTHROW(InternalSocketError, "Cannot post accept on an invalid socket");
+        THROW(InternalSocketError, "Cannot post accept on an invalid socket");
     }
 
     if (connectFunction_ != nullptr)
     {
-        WTHROW(InternalSocketError, "Cannot post accept on a connection socket");
+        THROW(InternalSocketError, "Cannot post accept on a connection socket");
     }
 
     if (acceptFunction_ == nullptr)
     {
-        WTHROW(InternalSocketError, "Socket must first call listen before accepting connections");
+        THROW(InternalSocketError, "Socket must first call listen before accepting connections");
     }
 
     if (receiveBufferSize < 2 * (sizeof(::sockaddr_in) + 16))
     {
-        WTHROW(
+        THROW(
             InternalSocketError,
             "The receive buffer must have enough space to store the local and remote address of the connection"
         );
@@ -226,22 +226,22 @@ void WindowsSocket::accept(const WindowsSocket& listeningSocket)
 {
     if (socket_ == INVALID_SOCKET)
     {
-        WTHROW(InternalSocketError, "Cannot accept on an invalid socket");
+        THROW(InternalSocketError, "Cannot accept on an invalid socket");
     }
 
     if (connectFunction_ != nullptr)
     {
-        WTHROW(InternalSocketError, "Cannot accept on a connection socket");
+        THROW(InternalSocketError, "Cannot accept on a connection socket");
     }
 
     if (acceptFunction_ != nullptr)
     {
-        WTHROW(InternalSocketError, "Cannot accept on a listening socket");
+        THROW(InternalSocketError, "Cannot accept on a listening socket");
     }
 
     if (listeningSocket.acceptFunction_ == nullptr)
     {
-        WTHROW(InternalSocketError, "Socket passed to accept is not a listening socket");
+        THROW(InternalSocketError, "Socket passed to accept is not a listening socket");
     }
 
     const auto optionalValue = reinterpret_cast<const char*>(&listeningSocket.socket_);
@@ -251,7 +251,7 @@ void WindowsSocket::accept(const WindowsSocket& listeningSocket)
         ::setsockopt(socket_, SOL_SOCKET, SO_UPDATE_ACCEPT_CONTEXT, optionalValue, optionalValueLength);
     if (setsockoptResult == SOCKET_ERROR)
     {
-        WTHROW(InternalSocketError, "setsockopt failed with error ", getLastWsaErrorMessage());
+        THROW(InternalSocketError, "setsockopt failed with error ", getLastWsaErrorMessage());
     }
 
     ::sockaddr_in remoteAddress;
@@ -265,11 +265,11 @@ void WindowsSocket::accept(const WindowsSocket& listeningSocket)
         ::getpeername(socket_, reinterpret_cast<SOCKADDR*>(&remoteAddress), &remoteAddressSize);
     if (getpeernameResult == SOCKET_ERROR)
     {
-        WTHROW(InternalSocketError, "getpeername failed with error ", getLastWsaErrorMessage());
+        THROW(InternalSocketError, "getpeername failed with error ", getLastWsaErrorMessage());
     }
     else if (remoteAddressSize != expectedAddressSize)
     {
-        WTHROW(
+        THROW(
             InternalSocketError, "getpeername truncated the address because the buffer is to small (",
             expectedAddressSize, " bytes were supplied but ", remoteAddressSize, " bytes are needed)"
         );
@@ -280,7 +280,7 @@ void WindowsSocket::accept(const WindowsSocket& listeningSocket)
     const auto netResult = ::inet_ntop(AF_INET, &remoteAddress.sin_addr, ipAddressBuffer, INET_ADDRSTRLEN);
     if (netResult == NULL)
     {
-        WTHROW(InternalSocketError, "inet_ntop failed with error ", getLastWsaErrorMessage());
+        THROW(InternalSocketError, "inet_ntop failed with error ", getLastWsaErrorMessage());
     }
 
     ipAddress_ = ipAddressBuffer;
@@ -292,17 +292,17 @@ void WindowsSocket::postConnect(const std::string& ipAddress, const int port, co
 {
     if (socket_ == INVALID_SOCKET)
     {
-        WTHROW(InternalSocketError, "Cannot post connect on an invalid socket");
+        THROW(InternalSocketError, "Cannot post connect on an invalid socket");
     }
 
     if (connectFunction_ != nullptr)
     {
-        WTHROW(InternalSocketError, "Socket is already connected");
+        THROW(InternalSocketError, "Socket is already connected");
     }
 
     if (acceptFunction_ != nullptr)
     {
-        WTHROW(InternalSocketError, "Cannot post connect on a listening socket");
+        THROW(InternalSocketError, "Cannot post connect on a listening socket");
     }
 
     ::sockaddr_in localAddress;
@@ -315,7 +315,7 @@ void WindowsSocket::postConnect(const std::string& ipAddress, const int port, co
     const auto bindResult = ::bind(socket_, reinterpret_cast<SOCKADDR*>(&localAddress), sizeof(localAddress));
     if (bindResult == SOCKET_ERROR)
     {
-        WTHROW(InternalSocketError, "Binding to socket failed with error ", getLastWsaErrorMessage());
+        THROW(InternalSocketError, "Binding to socket failed with error ", getLastWsaErrorMessage());
     }
 
     const auto ioOverlapped = LPWSAOVERLAPPED{nullptr};
@@ -331,7 +331,7 @@ void WindowsSocket::postConnect(const std::string& ipAddress, const int port, co
     );
     if (ioResult == SOCKET_ERROR)
     {
-        WTHROW(InternalSocketError, "WSAIoctl failed with error ", getLastWsaErrorMessage());
+        THROW(InternalSocketError, "WSAIoctl failed with error ", getLastWsaErrorMessage());
     }
 
     ::sockaddr_in remoteAddress;
@@ -343,11 +343,11 @@ void WindowsSocket::postConnect(const std::string& ipAddress, const int port, co
     const auto netResult = ::inet_pton(AF_INET, ipAddress.c_str(), &remoteAddress.sin_addr);
     if (netResult == 0)
     {
-        WTHROW(InternalSocketError, "Invalid IP address ", ipAddress);
+        THROW(InternalSocketError, "Invalid IP address ", ipAddress);
     }
     else if (netResult < 0)
     {
-        WTHROW(InternalSocketError, "inet_pton failed with error ", getLastWsaErrorMessage());
+        THROW(InternalSocketError, "inet_pton failed with error ", getLastWsaErrorMessage());
     }
 
     ipAddress_ = ipAddress;
@@ -374,17 +374,17 @@ void WindowsSocket::connect()
 {
     if (socket_ == INVALID_SOCKET)
     {
-        WTHROW(InternalSocketError, "Cannot connect on an invalid socket");
+        THROW(InternalSocketError, "Cannot connect on an invalid socket");
     }
 
     if (connectFunction_ == nullptr)
     {
-        WTHROW(InternalSocketError, "Socket must call postConnect before calling connect");
+        THROW(InternalSocketError, "Socket must call postConnect before calling connect");
     }
 
     if (acceptFunction_ != nullptr)
     {
-        WTHROW(InternalSocketError, "Cannot connect on a listening socket");
+        THROW(InternalSocketError, "Cannot connect on a listening socket");
     }
 
     const auto optionalValue = static_cast<const char*>(nullptr);
@@ -394,7 +394,7 @@ void WindowsSocket::connect()
         ::setsockopt(socket_, SOL_SOCKET, SO_UPDATE_CONNECT_CONTEXT, optionalValue, optionalValueLength);
     if (setsockoptResult == SOCKET_ERROR)
     {
-        WTHROW(InternalSocketError, "setsockopt failed with error: ", getLastWsaErrorMessage());
+        THROW(InternalSocketError, "setsockopt failed with error: ", getLastWsaErrorMessage());
     }
 }
 
@@ -404,12 +404,12 @@ void WindowsSocket::postReceive(
 {
     if (socket_ == INVALID_SOCKET)
     {
-        WTHROW(InternalSocketError, "Cannot post receive on an invalid socket");
+        THROW(InternalSocketError, "Cannot post receive on an invalid socket");
     }
 
     if (acceptFunction_ != nullptr)
     {
-        WTHROW(InternalSocketError, "Cannot post receive on a listening socket");
+        THROW(InternalSocketError, "Cannot post receive on a listening socket");
     }
 
     auto wsaBuffer = WSABUF{.len = receiveBufferSize, .buf = receiveBuffer};
@@ -439,12 +439,12 @@ void WindowsSocket::postSend(
 {
     if (socket_ == INVALID_SOCKET)
     {
-        WTHROW(InternalSocketError, "Cannot post send on an invalid socket");
+        THROW(InternalSocketError, "Cannot post send on an invalid socket");
     }
 
     if (acceptFunction_ != nullptr)
     {
-        WTHROW(InternalSocketError, "Cannot post send on a listening socket");
+        THROW(InternalSocketError, "Cannot post send on a listening socket");
     }
 
     auto wsaBuffer = WSABUF{.len = numberOfBytesToSend, .buf = bytesToSend};
