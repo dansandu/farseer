@@ -21,7 +21,6 @@ using dansandu::farseer::expected::responseTimeoutErrorCode;
 using dansandu::farseer::sample_protocol::StressRequest;
 using dansandu::farseer::socket_provider::SocketProvider;
 using dansandu::journey::Level;
-using dansandu::journey::logging::Logger;
 
 namespace
 {
@@ -118,34 +117,28 @@ std::future<Expected<StressResponse>> sendRequest(
 
 }
 
-TEST_CASE("localhost_request_lifecycle")
+// Requests without a registered callback are skipped with a warning, which must not fail the test.
+TEST_CLASS(LocalhostRequestLifecycleTest, .numberOfRuns = 5, .loggingLevelFailure = Level::error)
 {
-    // Requests without a registered callback are skipped with a warning, which would otherwise fail the test. The level
-    // is restored after the socket provider's thread has stopped because the warning is logged on that thread.
-    const auto& logger = Logger::getGlobalInstance();
-    const auto previousLevel = logger.getLevel();
-
-    logger.setLevel(Level::error);
-
-    SCOPE_EXIT([&]() { logger.setLevel(previousLevel); });
-
-    const auto initializeWsa = true;
-    const auto socketProvider = SocketProvider{initializeWsa};
-
-    SECTION("request without a response times out")
+public:
+    LocalhostRequestLifecycleTest() : socketProvider_{initializeWsa}
     {
-        const auto connection = connect(socketProvider, 34781);
+    }
+
+    TEST_METHOD(request_without_a_response_times_out)
+    {
+        const auto connection = connect(socketProvider_, 34781);
 
         SCOPE_EXIT(
             [&]()
             {
-                socketProvider.close(connection.clientIdentifier);
-                socketProvider.close(connection.listenerIdentifier);
+                socketProvider_.close(connection.clientIdentifier);
+                socketProvider_.close(connection.listenerIdentifier);
             }
         );
 
         // The server has no request callback registered, so the request is skipped and no response is ever sent.
-        auto response = sendRequest(socketProvider, connection.clientIdentifier, std::chrono::milliseconds{50});
+        auto response = sendRequest(socketProvider_, connection.clientIdentifier, std::chrono::milliseconds{50});
 
         REQUIRE(response.wait_for(waitTimeout) == std::future_status::ready);
 
@@ -156,15 +149,15 @@ TEST_CASE("localhost_request_lifecycle")
         REQUIRE(result.getErrorCode() == responseTimeoutErrorCode);
     }
 
-    SECTION("pending request is aborted when its socket is closed")
+    TEST_METHOD(pending_request_is_aborted_when_its_socket_is_closed)
     {
-        const auto connection = connect(socketProvider, 34782);
+        const auto connection = connect(socketProvider_, 34782);
 
-        SCOPE_EXIT([&]() { socketProvider.close(connection.listenerIdentifier); });
+        SCOPE_EXIT([&]() { socketProvider_.close(connection.listenerIdentifier); });
 
-        auto response = sendRequest(socketProvider, connection.clientIdentifier, std::nullopt);
+        auto response = sendRequest(socketProvider_, connection.clientIdentifier, std::nullopt);
 
-        socketProvider.close(connection.clientIdentifier);
+        socketProvider_.close(connection.clientIdentifier);
 
         REQUIRE(response.wait_for(waitTimeout) == std::future_status::ready);
 
@@ -175,24 +168,24 @@ TEST_CASE("localhost_request_lifecycle")
         REQUIRE(result.getErrorCode() == responseAbortedErrorCode);
     }
 
-    SECTION("server receives the response to a request sent over an accepted socket")
+    TEST_METHOD(server_receives_the_response_to_a_request_sent_over_an_accepted_socket)
     {
-        const auto connection = connect(socketProvider, 34783);
+        const auto connection = connect(socketProvider_, 34783);
 
         SCOPE_EXIT(
             [&]()
             {
-                socketProvider.close(connection.clientIdentifier);
-                socketProvider.close(connection.listenerIdentifier);
+                socketProvider_.close(connection.clientIdentifier);
+                socketProvider_.close(connection.listenerIdentifier);
             }
         );
 
-        socketProvider.registerRequestCallback<StressRequest>(
+        socketProvider_.registerRequestCallback<StressRequest>(
             connection.clientIdentifier,
             [](StressRequest&& request) { return StressResponse{.received = request.sent + " pong"}; }
         );
 
-        auto response = sendRequest(socketProvider, connection.acceptedIdentifier, std::chrono::seconds{5});
+        auto response = sendRequest(socketProvider_, connection.acceptedIdentifier, std::chrono::seconds{5});
 
         REQUIRE(response.wait_for(waitTimeout) == std::future_status::ready);
 
@@ -202,4 +195,9 @@ TEST_CASE("localhost_request_lifecycle")
 
         REQUIRE(result.getValue().received == std::string{"ping pong"});
     }
-}
+
+private:
+    static constexpr auto initializeWsa = true;
+
+    SocketProvider socketProvider_;
+};

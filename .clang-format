@@ -17,3 +17,8 @@ SortUsingDeclarations: true
 SpaceAfterTemplateKeyword: false
 SpacesInAngles: false
 UseTab: Never
+ForEachMacros: [TEST_CLASS, TEST_METHOD]
+SpaceBeforeParens: Custom
+SpaceBeforeParensOptions:
+  AfterControlStatements: true
+  AfterForeachMacros: false

@@ -6,9 +6,10 @@ using dansandu::farseer::internal::cpp_protocol::generateProtocolCppHeader;
 using dansandu::farseer::internal::cpp_protocol::generateProtocolCppSource;
 using dansandu::farseer::internal::protocol_definition_parsing::parseProtocolDefinition;
 
-TEST_CASE("cpp_protocol")
+TEST_CLASS(CppProtocolTest)
 {
-    SECTION("message protocol")
+public:
+    TEST_METHOD(message_protocol)
     {
         const auto text = R"(namespace organization.artifact.protocol;
 
@@ -174,7 +175,7 @@ const auto DANSANDU_JOURNEY_UNIQUE_NAME =
         REQUIRE(source == expectedSource);
     }
 
-    SECTION("request protocol")
+    TEST_METHOD(request_protocol)
     {
         const auto text = R"(namespace organization.artifact.protocol;
 
@@ -482,7 +483,7 @@ const auto DANSANDU_JOURNEY_UNIQUE_NAME =
         REQUIRE(source == expectedSource);
     }
 
-    SECTION("export macro with non-letter characters")
+    TEST_METHOD(export_macro_with_non_letter_characters)
     {
         const auto text = R"(namespace my_organization.artifact_2.protocol;
 
@@ -502,4 +503,4 @@ message MyMessage
 
         REQUIRE(header.find("    struct MY_ORGANIZATION_ARTIFACT_2_EXPORT Metadata\n") != std::string::npos);
     }
-}
+};

@@ -33,7 +33,7 @@ int createSocket()
 
     if (result == invalidFileDescriptor)
     {
-        WTHROW(InternalSocketError, "Error creating socket: ", getLastErrorMessage());
+        THROW(InternalSocketError, "Error creating socket: ", getLastErrorMessage());
     }
 
     return result;
@@ -67,18 +67,18 @@ LinuxSocket LinuxSocket::listen(const std::string& ipAddress, const int port)
 
     if (netResult == 0)
     {
-        WTHROW(InternalSocketError, "Invalid IP address ", ipAddress);
+        THROW(InternalSocketError, "Invalid IP address ", ipAddress);
     }
     else if (netResult < 0)
     {
-        WTHROW(InternalSocketError, "Error converting IP address: ", getLastErrorMessage());
+        THROW(InternalSocketError, "Error converting IP address: ", getLastErrorMessage());
     }
 
     const auto bindResult = ::bind(socket, reinterpret_cast<const ::sockaddr*>(&localAddress), sizeof(localAddress));
 
     if (bindResult != 0)
     {
-        WTHROW(InternalSocketError, "Error binding socket: ", getLastErrorMessage());
+        THROW(InternalSocketError, "Error binding socket: ", getLastErrorMessage());
     }
 
     const auto maximumListeningQueueSize = 1000;
@@ -87,7 +87,7 @@ LinuxSocket LinuxSocket::listen(const std::string& ipAddress, const int port)
 
     if (listenResult != 0)
     {
-        WTHROW(InternalSocketError, "Error listening to socket: ", getLastErrorMessage());
+        THROW(InternalSocketError, "Error listening to socket: ", getLastErrorMessage());
     }
 
     return LinuxSocket{ipAddress, port, socket, SocketType::listening};
@@ -111,11 +111,11 @@ LinuxSocket LinuxSocket::connect(const std::string& ipAddress, const int port)
 
     if (netResult == 0)
     {
-        WTHROW(InternalSocketError, "Invalid IP address ", ipAddress);
+        THROW(InternalSocketError, "Invalid IP address ", ipAddress);
     }
     else if (netResult < 0)
     {
-        WTHROW(InternalSocketError, "Error converting IP address: ", getLastErrorMessage());
+        THROW(InternalSocketError, "Error converting IP address: ", getLastErrorMessage());
     }
 
     const auto connectResult =
@@ -127,7 +127,7 @@ LinuxSocket LinuxSocket::connect(const std::string& ipAddress, const int port)
 
         if (errorCode != EINPROGRESS)
         {
-            WTHROW(InternalSocketError, "Error connecting to socket: ", getLastErrorMessage());
+            THROW(InternalSocketError, "Error connecting to socket: ", getLastErrorMessage());
         }
     }
 
@@ -184,7 +184,7 @@ std::optional<LinuxSocket> LinuxSocket::accept()
 {
     if (socketType_ != SocketType::listening)
     {
-        WTHROW(InternalSocketError, "Can only accept connections from a listening socket");
+        THROW(InternalSocketError, "Can only accept connections from a listening socket");
     }
 
     ::sockaddr_in remoteAddress;
@@ -207,7 +207,7 @@ std::optional<LinuxSocket> LinuxSocket::accept()
             return {};
         }
 
-        WTHROW(InternalSocketError, "Error accepting socket: ", getErrorMessage(errorCode));
+        THROW(InternalSocketError, "Error accepting socket: ", getErrorMessage(errorCode));
     }
     else
     {
@@ -215,7 +215,7 @@ std::optional<LinuxSocket> LinuxSocket::accept()
 
         if (remoteAddressSize != sizeof(remoteAddress))
         {
-            WTHROW(InternalSocketError, "Accept failed because the address wouldn't fit the buffer");
+            THROW(InternalSocketError, "Accept failed because the address wouldn't fit the buffer");
         }
 
         char ipAddressBuffer[INET_ADDRSTRLEN];
@@ -224,7 +224,7 @@ std::optional<LinuxSocket> LinuxSocket::accept()
 
         if (netResult == nullptr)
         {
-            WTHROW(InternalSocketError, "Error converting IP address: ", getLastErrorMessage());
+            THROW(InternalSocketError, "Error converting IP address: ", getLastErrorMessage());
         }
 
         const auto port = ::ntohs(remoteAddress.sin_port);
@@ -242,7 +242,7 @@ bool LinuxSocket::sendBytes(const std::span<const uint8_t> bytes)
 {
     if (socketType_ != SocketType::accepted && socketType_ != SocketType::connected)
     {
-        WTHROW(InternalSocketError, "Can only send bytes to an accepted or connected socket");
+        THROW(InternalSocketError, "Can only send bytes to an accepted or connected socket");
     }
 
     outgoingBuffer_.insert(outgoingBuffer_.end(), bytes.begin(), bytes.end());
@@ -265,7 +265,7 @@ bool LinuxSocket::sendBytes(const std::span<const uint8_t> bytes)
             return false;
         }
 
-        WTHROW(InternalSocketError, "Error sending bytes to socket: ", getErrorMessage(errorCode));
+        THROW(InternalSocketError, "Error sending bytes to socket: ", getErrorMessage(errorCode));
     }
 
     const auto exhausted = numberOfBytesSent == static_cast<ssize_t>(outgoingBuffer_.size());
@@ -279,7 +279,7 @@ std::pair<std::vector<uint8_t>, bool> LinuxSocket::receiveBytes()
 {
     if (socketType_ != SocketType::accepted && socketType_ != SocketType::connected)
     {
-        WTHROW(InternalSocketError, "Can only receive bytes from an accepted or connected socket");
+        THROW(InternalSocketError, "Can only receive bytes from an accepted or connected socket");
     }
 
     auto result = std::pair<std::vector<uint8_t>, bool>{};
@@ -309,7 +309,7 @@ std::pair<std::vector<uint8_t>, bool> LinuxSocket::receiveBytes()
                 break;
             }
 
-            WTHROW(InternalSocketError, "Error receiving bytes from socket: ", getErrorMessage(errorCode));
+            THROW(InternalSocketError, "Error receiving bytes from socket: ", getErrorMessage(errorCode));
         }
         else
         {

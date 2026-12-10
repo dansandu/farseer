@@ -1,10 +1,8 @@
 #if defined(_WIN32)
 #include "dansandu/farseer/internal/windows/operation.hpp"
-#include "dansandu/ballotin/string.hpp"
 #include "dansandu/farseer/internal/windows/error.hpp"
 #include "dansandu/journey/logging.hpp"
 
-using dansandu::ballotin::string::toWideString;
 using dansandu::farseer::internal::windows::error::getErrorMessageFromCode;
 using dansandu::farseer::internal::windows::error::isClientError;
 using dansandu::farseer::internal::windows::socket_container::SocketContainer;
@@ -25,7 +23,7 @@ bool isExpectedDisconnectError(const DWORD errorCode)
 
 void IOperation::onFailure(
     IOperationScheduler& operationScheduler, SocketContainer& socketContainer, const std::optional<DWORD> errorCode,
-    const std::optional<std::wstring_view> errorMessage
+    const std::optional<std::string_view> errorMessage
 )
 {
     if (errorCode.has_value() || errorMessage.has_value())
@@ -39,10 +37,10 @@ void IOperation::onFailure(
         // When logging at the INFO level, prefer the succinct message from errorCode.
         // When logging at the ERROR level, prefer errorMessage because it contains more context, and, in case of
         // exceptions, it also contains the call stack.
-        const auto message = isInfo || !errorMessage.has_value() ? toWideString(getErrorMessageFromCode(*errorCode))
-                                                                 : std::wstring{*errorMessage};
+        const auto message =
+            isInfo || !errorMessage.has_value() ? getErrorMessageFromCode(*errorCode) : std::string{*errorMessage};
 
-        LOG(level, getName(), " with socket ID ", getSocketIdentifier(), " failed: ", message);
+        LOG_WITH_LEVEL(level, getName(), " with socket ID ", getSocketIdentifier(), " failed: ", message);
     }
 
     socketContainer.eraseSocket(getSocketIdentifier());

@@ -106,7 +106,7 @@ public:
 
     void onFailure(
         IOperationScheduler& operationScheduler, SocketContainer& socketContainer, const std::optional<DWORD> errorCode,
-        const std::optional<std::wstring_view> errorMessage
+        const std::optional<std::string_view> errorMessage
     ) override
     {
         // A failed accept, such as a client resetting the connection before it was accepted, only affects the pending
