@@ -8,9 +8,10 @@ using dansandu::farseer::sample_protocol::EmptyMessage;
 using dansandu::farseer::sample_protocol::MyRequest;
 using dansandu::farseer::sample_protocol::StaticMessage;
 
-TEST_CASE("protocol_serialization")
+TEST_CLASS(ProtocolSerializationTest)
 {
-    SECTION("static message")
+public:
+    TEST_METHOD(static_message)
     {
         const auto message = StaticMessage{
             .integer = 0x1EF1,
@@ -26,7 +27,7 @@ TEST_CASE("protocol_serialization")
         REQUIRE(bytes == expectedBytes);
     }
 
-    SECTION("empty message")
+    TEST_METHOD(empty_message)
     {
         const auto message = EmptyMessage{};
 
@@ -39,7 +40,7 @@ TEST_CASE("protocol_serialization")
         REQUIRE(bytes == expectedBytes);
     }
 
-    SECTION("dynamic message")
+    TEST_METHOD(dynamic_message)
     {
         const auto message = DynamicMessage{
             .messages =
@@ -68,7 +69,7 @@ TEST_CASE("protocol_serialization")
         REQUIRE(bytes == expectedBytes);
     }
 
-    SECTION("request")
+    TEST_METHOD(request)
     {
         const auto request = MyRequest{
             .user = "jimmy",
@@ -89,55 +90,53 @@ TEST_CASE("protocol_serialization")
         REQUIRE(bytes == expectedBytes);
     }
 
-    SECTION("response")
+    TEST_METHOD(response_success)
     {
         using Response = typename MyRequest::Response;
 
-        SECTION("success")
-        {
-            const auto response = Expected<Response>::fromSuccess(
-                Response{
-                    .contacts = {"mars", "pluto", "saturn"},
-                    .authenticationToken = 0xB1067FACu,
-                }
-            );
+        const auto response = Expected<Response>::fromSuccess(
+            Response{
+                .contacts = {"mars", "pluto", "saturn"},
+                .authenticationToken = 0xB1067FACu,
+            }
+        );
 
-            const auto sequenceNumber = ProtocolSequenceNumber{0xF15D};
+        const auto sequenceNumber = ProtocolSequenceNumber{0xF15D};
 
-            const auto bytes = Response::Metadata::serializeWithHeader(response, sequenceNumber);
+        const auto bytes = Response::Metadata::serializeWithHeader(response, sequenceNumber);
 
-            REQUIRE(bytes.size() == 56uz);
+        REQUIRE(bytes.size() == 56uz);
 
-            const auto expectedBytes =
-                std::vector<uint8_t>({0x59, 0x4C, 0x62, 0xD5, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xF1, 0x5D,
-                                      0x00, 0x00, 0x01, 0x39, 0x80, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x02,
-                                      0x36, 0xB0, 0xB9, 0x39, 0x80, 0x00, 0x00, 0x02, 0xB8, 0x36, 0x3A, 0xBA,
-                                      0x37, 0x80, 0x00, 0x00, 0x03, 0x39, 0xB0, 0xBA, 0x3A, 0xB9, 0x37, 0x00,
-                                      0x00, 0x00, 0x00, 0x58, 0x83, 0x3F, 0xD6, 0x00});
+        const auto expectedBytes =
+            std::vector<uint8_t>({0x59, 0x4C, 0x62, 0xD5, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xF1, 0x5D, 0x00, 0x00,
+                                  0x01, 0x39, 0x80, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x02, 0x36, 0xB0, 0xB9, 0x39,
+                                  0x80, 0x00, 0x00, 0x02, 0xB8, 0x36, 0x3A, 0xBA, 0x37, 0x80, 0x00, 0x00, 0x03, 0x39,
+                                  0xB0, 0xBA, 0x3A, 0xB9, 0x37, 0x00, 0x00, 0x00, 0x00, 0x58, 0x83, 0x3F, 0xD6, 0x00});
 
-            REQUIRE(bytes == expectedBytes);
-        }
-
-        SECTION("failure")
-        {
-            const auto errorCode = 0x74F3;
-
-            const auto errorMessage = "Server error";
-
-            const auto response = Expected<Response>::fromFailure(errorCode, errorMessage);
-
-            const auto sequenceNumber = ProtocolSequenceNumber{0x29B};
-
-            const auto bytes = Response::Metadata::serializeWithHeader(response, sequenceNumber);
-
-            REQUIRE(bytes.size() == 37uz);
-
-            const auto expectedBytes =
-                std::vector<uint8_t>({0x59, 0x4C, 0x62, 0xD5, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x9B, 0x00,
-                                      0x00, 0x00, 0xA1, 0x00, 0x00, 0x3A, 0x79, 0x80, 0x00, 0x00, 0x06, 0x29, 0xB2,
-                                      0xB9, 0x3B, 0x32, 0xB9, 0x10, 0x32, 0xB9, 0x39, 0x37, 0xB9, 0x00});
-
-            REQUIRE(bytes == expectedBytes);
-        }
+        REQUIRE(bytes == expectedBytes);
     }
-}
+
+    TEST_METHOD(response_failure)
+    {
+        using Response = typename MyRequest::Response;
+
+        const auto errorCode = 0x74F3;
+
+        const auto errorMessage = "Server error";
+
+        const auto response = Expected<Response>::fromFailure(errorCode, errorMessage);
+
+        const auto sequenceNumber = ProtocolSequenceNumber{0x29B};
+
+        const auto bytes = Response::Metadata::serializeWithHeader(response, sequenceNumber);
+
+        REQUIRE(bytes.size() == 37uz);
+
+        const auto expectedBytes =
+            std::vector<uint8_t>({0x59, 0x4C, 0x62, 0xD5, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x9B, 0x00,
+                                  0x00, 0x00, 0xA1, 0x00, 0x00, 0x3A, 0x79, 0x80, 0x00, 0x00, 0x06, 0x29, 0xB2,
+                                  0xB9, 0x3B, 0x32, 0xB9, 0x10, 0x32, 0xB9, 0x39, 0x37, 0xB9, 0x00});
+
+        REQUIRE(bytes == expectedBytes);
+    }
+};

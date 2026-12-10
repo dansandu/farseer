@@ -17,9 +17,13 @@ namespace dansandu::farseer::internal::service
 namespace
 {
 
+// The service runner supplies its executable path, the service library path and the service name before the service
+// arguments.
+constexpr auto firstServiceArgumentIndex = 3;
+
 int generateProtocolSourceFiles(const int argumentsCount, const char* const* const arguments)
 {
-    if (argumentsCount == 0)
+    if (argumentsCount <= firstServiceArgumentIndex)
     {
         std::cout << R"(Generate C++ source from a given input protocol file.
 
@@ -35,7 +39,7 @@ int generateProtocolSourceFiles(const int argumentsCount, const char* const* con
         return 0;
     }
 
-    if (argumentsCount < 3)
+    if (argumentsCount < firstServiceArgumentIndex + 3)
     {
         std::cerr << "Invalid arguments were provided." << std::endl;
         return 5;
@@ -49,7 +53,7 @@ int generateProtocolSourceFiles(const int argumentsCount, const char* const* con
     auto cppHeaderFilePath = std::string{};
     auto cppSourceFilePath = std::string{};
 
-    auto index = 0;
+    auto index = firstServiceArgumentIndex;
 
     while (index < argumentsCount)
     {

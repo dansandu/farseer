@@ -5,9 +5,10 @@
 using dansandu::farseer::exception::ReservedNameError;
 using dansandu::farseer::internal::protocol_definition_parsing::parseProtocolDefinition;
 
-TEST_CASE("protocol_definition_parsing")
+TEST_CLASS(ProtocolDefinitionParsingTest)
 {
-    SECTION("message parsing")
+public:
+    TEST_METHOD(message_parsing)
     {
         const auto text = R"(namespace organization.artifact.module;
 
@@ -31,7 +32,7 @@ message MyMessage
         REQUIRE(protocol.toString() == text);
     }
 
-    SECTION("request parsing")
+    TEST_METHOD(request_parsing)
     {
         const auto text = R"(namespace organization.artifact;
 
@@ -67,7 +68,7 @@ request MyRequest
         REQUIRE(protocol.toString() == text);
     }
 
-    SECTION("parsing reserved name")
+    TEST_METHOD(parsing_reserved_name)
     {
         const auto text = R"(namespace organization.artifact.module;
 
@@ -80,4 +81,4 @@ message Person
 
         REQUIRE_THROW(ReservedNameError, parseProtocolDefinition(text));
     }
-}
+};

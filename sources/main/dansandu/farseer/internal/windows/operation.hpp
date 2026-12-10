@@ -5,6 +5,7 @@
 
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace dansandu::farseer::internal::windows::operation
 {
@@ -66,7 +67,7 @@ public:
     virtual void onFailure(
         IOperationScheduler& operationScheduler,
         dansandu::farseer::internal::windows::socket_container::SocketContainer& socketContainer,
-        const std::optional<DWORD> errorCode, const std::optional<std::wstring_view> errorMessage
+        const std::optional<DWORD> errorCode, const std::optional<std::string_view> errorMessage
     );
 
     void eraseWsaOverlapped() noexcept;

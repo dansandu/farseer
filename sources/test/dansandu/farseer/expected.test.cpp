@@ -3,9 +3,10 @@
 
 using dansandu::farseer::expected::Expected;
 
-TEST_CASE("expected")
+TEST_CLASS(ExpectedTest)
 {
-    SECTION("success")
+public:
+    TEST_METHOD(success)
     {
         const auto expectedValue = 17;
 
@@ -22,7 +23,7 @@ TEST_CASE("expected")
         REQUIRE_THROW(std::bad_variant_access, expected.getErrorMessage());
     }
 
-    SECTION("failure")
+    TEST_METHOD(failure)
     {
         const auto errorCode = static_cast<uint32_t>(13);
 
@@ -40,4 +41,4 @@ TEST_CASE("expected")
 
         REQUIRE_THROW(std::bad_variant_access, expected.getValue());
     }
-}
+};

@@ -49,7 +49,6 @@ using dansandu::farseer::internal::linux::task_queue::TaskQueue;
 using dansandu::farseer::internal::protocol_reader::ProtocolReader;
 using dansandu::farseer::internal::sequencer::Sequencer;
 using dansandu::farseer::internal::socket_provider_implementation::ISocketProviderImplementation;
-using dansandu::journey::exception::WideException;
 
 namespace dansandu::farseer::internal::linux::linux_socket_provider_implementation
 {
@@ -182,13 +181,6 @@ private:
             {
                 task->execute(socketContainer_);
             }
-            catch (const WideException& exception)
-            {
-                LOG_ERROR(
-                    "Wide exception was thrown while executing ", name, " with socket ID ", socketIdentifier, ": ",
-                    exception.getMessage()
-                );
-            }
             catch (const std::exception& exception)
             {
                 LOG_ERROR(
@@ -265,10 +257,6 @@ private:
             consumeEventsWork();
 
             LOG_DEBUG("Gracefully exited events consumer thread");
-        }
-        catch (const WideException& exception)
-        {
-            LOG_CRITICAL("Events consumer thread exited with wide exception: ", exception.getMessage());
         }
         catch (const std::exception& exception)
         {

@@ -19,60 +19,65 @@ using dansandu::farseer::stress_test_helper::serverTimeout;
 using dansandu::farseer::stress_test_helper::startServer;
 using dansandu::farseer::stress_test_helper::StressResult;
 
-TEST_CASE("localhost_single_instance")
+TEST_CLASS(LocalhostSingleInstanceTest, .numberOfRuns = 5)
 {
-    const auto initializeWsa = true;
-    const auto socketProvider = SocketProvider{initializeWsa};
-
-    LOG_INFO("Starting server...");
-
-    const auto listenerId = startServer(socketProvider);
-
-    SCOPE_EXIT([&]() { socketProvider.close(listenerId); });
-
-    auto futures = std::vector<std::future<std::vector<StressResult>>>{};
-
-    LOG_INFO("Spawning ", numberOfClients, " clients...");
-
-    for (auto clientIndex = 0uz; clientIndex < numberOfClients; ++clientIndex)
+public:
+    TEST_METHOD(clients_sharing_the_server_socket_provider_receive_the_expected_responses)
     {
-        futures.push_back(
-            std::async(
-                std::launch::async, [socketProvider, clientIndex]() { return runClient(socketProvider, clientIndex); }
-            )
-        );
-    }
+        const auto initializeWsa = true;
+        const auto socketProvider = SocketProvider{initializeWsa};
 
-    LOG_INFO("Waiting for clients to finish...");
+        LOG_INFO("Starting server...");
 
-    const auto clientsFinished = (waitAllFor(futures, serverTimeout) == std::future_status::ready);
+        const auto listenerId = startServer(socketProvider);
 
-    REQUIRE(clientsFinished);
+        SCOPE_EXIT([&]() { socketProvider.close(listenerId); });
 
-    for (auto index = 0uz; index < futures.size(); ++index)
-    {
-        const auto results = futures[index].get();
+        auto futures = std::vector<std::future<std::vector<StressResult>>>{};
 
-        for (const auto& [request, response] : results)
+        LOG_INFO("Spawning ", numberOfClients, " clients...");
+
+        for (auto clientIndex = 0uz; clientIndex < numberOfClients; ++clientIndex)
         {
-            if (isFailing(request))
-            {
-                REQUIRE(response.failure());
-
-                REQUIRE(getExpectedErrorCode(request) == response.getErrorCode());
-
-                REQUIRE(getExpectedErrorMessage() == response.getErrorMessage());
-            }
-            else
-            {
-                REQUIRE(response.success());
-
-                REQUIRE(getExpectedReceived(request) == response.getValue().received);
-            }
+            futures.push_back(
+                std::async(
+                    std::launch::async,
+                    [socketProvider, clientIndex]() { return runClient(socketProvider, clientIndex); }
+                )
+            );
         }
 
-        LOG_INFO(index + 1uz, "/", futures.size(), " clients finished");
-    }
+        LOG_INFO("Waiting for clients to finish...");
 
-    LOG_INFO("All requests are done!");
-}
+        const auto clientsFinished = (waitAllFor(futures, serverTimeout) == std::future_status::ready);
+
+        REQUIRE(clientsFinished);
+
+        for (auto index = 0uz; index < futures.size(); ++index)
+        {
+            const auto results = futures[index].get();
+
+            for (const auto& [request, response] : results)
+            {
+                if (isFailing(request))
+                {
+                    REQUIRE(response.failure());
+
+                    REQUIRE(getExpectedErrorCode(request) == response.getErrorCode());
+
+                    REQUIRE(getExpectedErrorMessage() == response.getErrorMessage());
+                }
+                else
+                {
+                    REQUIRE(response.success());
+
+                    REQUIRE(getExpectedReceived(request) == response.getValue().received);
+                }
+            }
+
+            LOG_INFO(index + 1uz, "/", futures.size(), " clients finished");
+        }
+
+        LOG_INFO("All requests are done!");
+    }
+};

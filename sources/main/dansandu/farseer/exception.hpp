@@ -100,16 +100,16 @@ public:
     using ProtocolValidationError::ProtocolValidationError;
 };
 
-class InternalSocketError : public dansandu::journey::exception::WideException
+class InternalSocketError : public dansandu::journey::exception::Exception
 {
 public:
-    using WideException::WideException;
+    using Exception::Exception;
 };
 
 class InternalSocketErrorWithCode : public InternalSocketError
 {
 public:
-    InternalSocketErrorWithCode(const int errorCode, const std::wstring& message)
+    InternalSocketErrorWithCode(const int errorCode, const std::string& message)
         : InternalSocketError{message}, errorCode_{errorCode}
     {
     }
@@ -123,10 +123,10 @@ private:
     int errorCode_;
 };
 
-class SocketNotFoundError : public dansandu::journey::exception::WideException
+class SocketNotFoundError : public dansandu::journey::exception::Exception
 {
 public:
-    using WideException::WideException;
+    using Exception::Exception;
 };
 
 }

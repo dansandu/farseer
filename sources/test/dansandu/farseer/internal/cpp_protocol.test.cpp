@@ -6,9 +6,10 @@ using dansandu::farseer::internal::cpp_protocol::generateProtocolCppHeader;
 using dansandu::farseer::internal::cpp_protocol::generateProtocolCppSource;
 using dansandu::farseer::internal::protocol_definition_parsing::parseProtocolDefinition;
 
-TEST_CASE("cpp_protocol")
+TEST_CLASS(CppProtocolTest)
 {
-    SECTION("message protocol")
+public:
+    TEST_METHOD(message_protocol)
     {
         const auto text = R"(namespace organization.artifact.protocol;
 
@@ -177,7 +178,7 @@ const auto DANSANDU_JOURNEY_UNIQUE_NAME =
         REQUIRE(source == expectedSource);
     }
 
-    SECTION("request protocol")
+    TEST_METHOD(request_protocol)
     {
         const auto text = R"(namespace organization.artifact.protocol;
 
@@ -498,4 +499,4 @@ const auto DANSANDU_JOURNEY_UNIQUE_NAME =
 
         REQUIRE(source == expectedSource);
     }
-}
+};
