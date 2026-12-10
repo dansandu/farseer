@@ -18,7 +18,6 @@ using dansandu::farseer::internal::linux::linux_socket::SocketType;
 using dansandu::farseer::internal::protocol_reader::ProtocolReader;
 using dansandu::farseer::internal::response_consumer_container::ResponseConsumerContainer;
 using dansandu::farseer::internal::sequencer::Sequencer;
-using dansandu::journey::exception::WideException;
 
 namespace dansandu::farseer::internal::linux::socket_container
 {
@@ -86,7 +85,7 @@ Socket& SocketContainer::getSocketOrThrow(const SocketIdentifier socketIdentifie
         return position->second;
     }
 
-    WTHROW(InternalSocketError, "Couldn't find socket with ID ", socketIdentifier);
+    THROW(InternalSocketError, "Couldn't find socket with ID ", socketIdentifier);
 }
 
 void SocketContainer::listen(
@@ -238,13 +237,6 @@ void SocketContainer::eraseSocket(const SocketIdentifier socketIdentifier)
             LOG_INFO(
                 "Socket with ID ", socketIdentifier, " and address ", socket.socket.getIpAddress(), ":",
                 socket.socket.getPort(), " was closed"
-            );
-        }
-        catch (const WideException& wideException)
-        {
-            LOG_ERROR(
-                "Wide exception was thrown while trying to close socket with ID ", socketIdentifier,
-                " with message: ", wideException.getMessage()
             );
         }
         catch (const std::exception& exception)
@@ -411,7 +403,7 @@ void SocketContainer::handleSocketEventsWork(Socket& socket, const uint32_t sock
         handleConnectingSocketEvents(socket);
         break;
     default:
-        WTHROW(InternalSocketError, "Invalid socket type");
+        THROW(InternalSocketError, "Invalid socket type");
     }
 }
 
@@ -435,15 +427,6 @@ void SocketContainer::handleSocketEvents(const int socketFileDescriptor, const u
     try
     {
         handleSocketEventsWork(*(socketPosition->second), socketEvents);
-    }
-    catch (const WideException& exception)
-    {
-        LOG_ERROR(
-            "Wide exception was thrown while processing events for socket with ID ", socketIdentifier,
-            ", the socket will be erased: ", exception.getMessage()
-        );
-
-        eraseSocket(socketIdentifier);
     }
     catch (const std::exception& exception)
     {

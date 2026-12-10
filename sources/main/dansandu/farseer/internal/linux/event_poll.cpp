@@ -24,7 +24,7 @@ int createEventPollFileDescriptor()
 
     if (eventPollFileDescriptor == -1)
     {
-        WTHROW(InternalSocketError, "Error creating event poll: ", getLastErrorMessage());
+        THROW(InternalSocketError, "Error creating event poll: ", getLastErrorMessage());
     }
 
     return eventPollFileDescriptor;
@@ -59,7 +59,7 @@ void EventPoll::subscribe(const int fileDescriptor, const uint32_t events)
 
     if (subscribeResult == -1)
     {
-        WTHROW(InternalSocketError, "Error subscribing file descriptor to event poll: ", getLastErrorMessage());
+        THROW(InternalSocketError, "Error subscribing file descriptor to event poll: ", getLastErrorMessage());
     }
 }
 
@@ -76,7 +76,7 @@ void EventPoll::setEvents(const int fileDescriptor, const uint32_t events)
 
     if (modifyResult == -1)
     {
-        WTHROW(InternalSocketError, "Error setting file descriptor events for event poll: ", getLastErrorMessage());
+        THROW(InternalSocketError, "Error setting file descriptor events for event poll: ", getLastErrorMessage());
     }
 }
 
@@ -99,7 +99,7 @@ int EventPoll::wait(std::vector<::epoll_event>& events, const int timeoutMillise
 
     if (numberOfPendingEvents == -1)
     {
-        WTHROW(InternalSocketError, "Error waiting for event poll: ", getLastErrorMessage());
+        THROW(InternalSocketError, "Error waiting for event poll: ", getLastErrorMessage());
     }
 
     return numberOfPendingEvents;

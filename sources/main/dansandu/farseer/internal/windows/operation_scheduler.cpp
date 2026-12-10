@@ -1,7 +1,6 @@
 #if defined(_WIN32)
 #include "dansandu/farseer/internal/windows/operation_scheduler.hpp"
 #include "dansandu/ballotin/scope.hpp"
-#include "dansandu/ballotin/string.hpp"
 #include "dansandu/farseer/internal/utility.hpp"
 #include "dansandu/farseer/internal/windows/accept_system_operation.hpp"
 #include "dansandu/farseer/internal/windows/close_user_operation.hpp"
@@ -23,7 +22,6 @@
 #include <limits>
 #include <optional>
 
-using dansandu::ballotin::string::toWideString;
 using dansandu::farseer::exception::InternalSocketErrorWithCode;
 using dansandu::farseer::exception::SocketNotFoundError;
 using dansandu::farseer::internal::windows::accept_system_operation::createAcceptSystemOperation;
@@ -46,7 +44,6 @@ using dansandu::farseer::internal::windows::send_bytes_user_operation::createSen
 using dansandu::farseer::internal::windows::send_request_user_operation::createSendRequestUserOperation;
 using dansandu::farseer::internal::windows::socket_container::Socket;
 using dansandu::farseer::internal::windows::socket_container::SocketContainer;
-using dansandu::journey::exception::WideException;
 
 namespace dansandu::farseer::internal::windows::operation_scheduler
 {
@@ -286,7 +283,7 @@ void OperationScheduler::scheduleAbortOperation()
 }
 
 void OperationScheduler::handleFailedOperation(
-    IOperation& operation, const std::optional<DWORD> errorCode, const std::optional<std::wstring_view> errorMessage
+    IOperation& operation, const std::optional<DWORD> errorCode, const std::optional<std::string_view> errorMessage
 ) noexcept
 {
     const auto name = operation.getName();
@@ -295,13 +292,6 @@ void OperationScheduler::handleFailedOperation(
     try
     {
         operation.onFailure(*this, socketContainer_, errorCode, errorMessage);
-    }
-    catch (const WideException& exception)
-    {
-        LOG_ERROR(
-            "Failure hook of ", name, " with socket ID ", socketIdentifier,
-            " failed with message: ", exception.getMessage()
-        );
     }
     catch (const std::exception& exception)
     {
@@ -327,7 +317,7 @@ bool OperationScheduler::handleSuccessfulOperation(IOperation& operation, const 
     {
         // Discard the operation quietly.
         const auto errorCode = std::optional<DWORD>{};
-        const auto errorMessage = std::optional<std::wstring_view>{};
+        const auto errorMessage = std::optional<std::string_view>{};
 
         handleFailedOperation(operation, errorCode, errorMessage);
     }
@@ -335,24 +325,18 @@ bool OperationScheduler::handleSuccessfulOperation(IOperation& operation, const 
     {
         const auto errorCode = static_cast<DWORD>(exception.getErrorCode());
 
-        handleFailedOperation(operation, errorCode, exception.getMessage());
-    }
-    catch (const WideException& exception)
-    {
-        const auto errorCode = std::optional<DWORD>{};
-
-        handleFailedOperation(operation, errorCode, exception.getMessage());
+        handleFailedOperation(operation, errorCode, exception.what());
     }
     catch (const std::exception& exception)
     {
         const auto errorCode = std::optional<DWORD>{};
 
-        handleFailedOperation(operation, errorCode, toWideString(exception.what()));
+        handleFailedOperation(operation, errorCode, exception.what());
     }
     catch (...)
     {
         const auto errorCode = std::optional<DWORD>{};
-        const auto errorMessage = L"An unknown exception was thrown";
+        const auto errorMessage = "An unknown exception was thrown";
 
         handleFailedOperation(operation, errorCode, errorMessage);
     }
@@ -501,7 +485,7 @@ bool OperationScheduler::consumeOperation(IOperation& operation, const OVERLAPPE
     if (const auto status = static_cast<NTSTATUS>(entry.Internal); status < 0)
     {
         const auto errorCode = ::RtlNtStatusToDosError(status);
-        const auto errorMessage = std::optional<std::wstring_view>{};
+        const auto errorMessage = std::optional<std::string_view>{};
 
         handleFailedOperation(operation, errorCode, errorMessage);
 
@@ -527,10 +511,6 @@ void OperationScheduler::consumeOperations()
     try
     {
         consumeOperationsWork();
-    }
-    catch (const WideException& exception)
-    {
-        LOG_CRITICAL("Operations consumer thread exited with wide exception: ", exception.getMessage());
     }
     catch (const std::exception& exception)
     {

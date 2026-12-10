@@ -6,6 +6,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -73,7 +74,7 @@ private:
 
     void handleFailedOperation(
         dansandu::farseer::internal::windows::operation::IOperation& operation, const std::optional<DWORD> errorCode,
-        const std::optional<std::wstring_view> errorMessage
+        const std::optional<std::string_view> errorMessage
     ) noexcept;
 
     bool consumeOperation(

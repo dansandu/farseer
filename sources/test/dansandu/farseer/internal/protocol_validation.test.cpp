@@ -16,9 +16,10 @@ using dansandu::farseer::internal::protocol_definition::Type;
 using dansandu::farseer::internal::protocol_definition::TypeDefinition;
 using dansandu::farseer::internal::protocol_validation::validateProtocolDefinition;
 
-TEST_CASE("protocol_validation")
+TEST_CLASS(ProtocolValidationTest)
 {
-    SECTION("message undefined message type")
+public:
+    TEST_METHOD(message_undefined_message_type)
     {
         const auto protocolDefinition = ProtocolDefinition{
             .fileNamespace = "organization.artifact.module",
@@ -42,7 +43,7 @@ TEST_CASE("protocol_validation")
         REQUIRE_THROW(MessageNameNotDefinedError, validateProtocolDefinition(protocolDefinition));
     }
 
-    SECTION("message defined after usage")
+    TEST_METHOD(message_defined_after_usage)
     {
         const auto protocolDefinition = ProtocolDefinition{
             .fileNamespace = "organization.artifact.module",
@@ -71,7 +72,7 @@ TEST_CASE("protocol_validation")
         REQUIRE_THROW(MessageNameNotDefinedError, validateProtocolDefinition(protocolDefinition));
     }
 
-    SECTION("duplicate message name")
+    TEST_METHOD(duplicate_message_name)
     {
         const auto protocolDefinition = ProtocolDefinition{
             .fileNamespace = "organization.artifact.module",
@@ -106,7 +107,7 @@ TEST_CASE("protocol_validation")
         REQUIRE_THROW(DuplicateProtocolNameError, validateProtocolDefinition(protocolDefinition));
     }
 
-    SECTION("message field self reference")
+    TEST_METHOD(message_field_self_reference)
     {
         const auto protocolDefinition = ProtocolDefinition{
             .fileNamespace = "organization.artifact.module",
@@ -134,7 +135,7 @@ TEST_CASE("protocol_validation")
         REQUIRE_THROW(ProtocolFieldSelfReferenceError, validateProtocolDefinition(protocolDefinition));
     }
 
-    SECTION("message duplicate field name")
+    TEST_METHOD(message_duplicate_field_name)
     {
         const auto protocolDefinition = ProtocolDefinition{
             .fileNamespace = "organization.artifact.module",
@@ -166,7 +167,7 @@ TEST_CASE("protocol_validation")
         REQUIRE_THROW(DuplicateFieldNameError, validateProtocolDefinition(protocolDefinition));
     }
 
-    SECTION("request undefined message type")
+    TEST_METHOD(request_undefined_message_type)
     {
         const auto protocolDefinition = ProtocolDefinition{
             .fileNamespace = "organization.artifact.module",
@@ -190,7 +191,7 @@ TEST_CASE("protocol_validation")
         REQUIRE_THROW(MessageNameNotDefinedError, validateProtocolDefinition(protocolDefinition));
     }
 
-    SECTION("request duplicate message name")
+    TEST_METHOD(request_duplicate_message_name)
     {
         const auto protocolDefinition = ProtocolDefinition{
             .fileNamespace = "organization.artifact.module",
@@ -227,7 +228,7 @@ TEST_CASE("protocol_validation")
         REQUIRE_THROW(DuplicateProtocolNameError, validateProtocolDefinition(protocolDefinition));
     }
 
-    SECTION("request field self reference")
+    TEST_METHOD(request_field_self_reference)
     {
         const auto protocolDefinition = ProtocolDefinition{
             .fileNamespace = "organization.artifact.module",
@@ -255,7 +256,7 @@ TEST_CASE("protocol_validation")
         REQUIRE_THROW(ProtocolFieldSelfReferenceError, validateProtocolDefinition(protocolDefinition));
     }
 
-    SECTION("duplicate request fields name")
+    TEST_METHOD(duplicate_request_field_name)
     {
         const auto protocolDefinition = ProtocolDefinition{
             .fileNamespace = "organization.artifact.module",
@@ -287,7 +288,7 @@ TEST_CASE("protocol_validation")
         REQUIRE_THROW(DuplicateFieldNameError, validateProtocolDefinition(protocolDefinition));
     }
 
-    SECTION("duplicate response fields name")
+    TEST_METHOD(duplicate_response_field_name)
     {
         const auto protocolDefinition = ProtocolDefinition{
             .fileNamespace = "organization.artifact.module",
@@ -317,4 +318,4 @@ TEST_CASE("protocol_validation")
 
         REQUIRE_THROW(DuplicateFieldNameError, validateProtocolDefinition(protocolDefinition));
     }
-}
+};

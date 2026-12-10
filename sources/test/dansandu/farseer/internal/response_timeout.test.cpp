@@ -47,366 +47,377 @@ std::vector<uint8_t> makeResponseBytes(const ProtocolSequenceNumber sequenceNumb
 
 }
 
-TEST_CASE("response_timeout")
+TEST_CLASS(ResponseTimeoutTest)
 {
-    const auto past = Clock::now() - std::chrono::seconds{1};
-    const auto future = Clock::now() + std::chrono::hours{1};
-    const auto noDeadline = std::optional<Clock::time_point>{};
-
-    const auto firstSequenceNumber = ProtocolSequenceNumber{1};
-    const auto secondSequenceNumber = ProtocolSequenceNumber{2};
-
-    // Declared before the containers because pending consumers are invoked when the containers are destroyed.
-    auto responses = std::vector<Response>{};
-    auto otherResponses = std::vector<Response>{};
-
-    auto inboundBytes = std::vector<uint8_t>{};
-    auto outboundBytes = std::vector<uint8_t>{};
-
-    auto responseConsumerContainer = ResponseConsumerContainer{};
-
-    auto protocolReader = ProtocolReader{};
-
-    SECTION("no pending responses")
+public:
+    TEST_METHOD(no_pending_responses)
     {
-        REQUIRE(!responseConsumerContainer.eraseTimedOutResponses().has_value());
+        REQUIRE(!responseConsumerContainer_.eraseTimedOutResponses().has_value());
     }
 
-    SECTION("responses without a deadline never time out")
+    TEST_METHOD(responses_without_a_deadline_never_time_out)
     {
-        responseConsumerContainer.insert(firstSequenceNumber, makeConsumer(responses, noDeadline));
+        responseConsumerContainer_.insert(firstSequenceNumber_, makeConsumer(responses_, noDeadline_));
 
-        REQUIRE(!responseConsumerContainer.eraseTimedOutResponses().has_value());
+        REQUIRE(!responseConsumerContainer_.eraseTimedOutResponses().has_value());
 
-        REQUIRE(responses.empty());
+        REQUIRE(responses_.empty());
     }
 
-    SECTION("single expired response is erased and receives a timeout failure")
+    TEST_METHOD(single_expired_response_is_erased_and_receives_a_timeout_failure)
     {
-        responseConsumerContainer.insert(firstSequenceNumber, makeConsumer(responses, past));
+        responseConsumerContainer_.insert(firstSequenceNumber_, makeConsumer(responses_, past_));
 
-        REQUIRE(!responseConsumerContainer.eraseTimedOutResponses().has_value());
+        REQUIRE(!responseConsumerContainer_.eraseTimedOutResponses().has_value());
 
-        REQUIRE(responses.size() == 1uz);
+        REQUIRE(responses_.size() == 1uz);
 
-        REQUIRE(responses.at(0).failure());
+        REQUIRE(responses_.at(0).failure());
 
-        REQUIRE(responses.at(0).getErrorCode() == responseTimeoutErrorCode);
+        REQUIRE(responses_.at(0).getErrorCode() == responseTimeoutErrorCode);
 
-        REQUIRE(!responseConsumerContainer.eraseTimedOutResponses().has_value());
+        REQUIRE(!responseConsumerContainer_.eraseTimedOutResponses().has_value());
 
-        REQUIRE(responses.size() == 1uz);
+        REQUIRE(responses_.size() == 1uz);
     }
 
-    SECTION("late response is skipped after the consumer timed out")
+    TEST_METHOD(late_response_is_skipped_after_the_consumer_timed_out)
     {
-        responseConsumerContainer.insert(firstSequenceNumber, makeConsumer(responses, past));
+        responseConsumerContainer_.insert(firstSequenceNumber_, makeConsumer(responses_, past_));
 
-        responseConsumerContainer.eraseTimedOutResponses();
+        responseConsumerContainer_.eraseTimedOutResponses();
 
-        inboundBytes = makeResponseBytes(firstSequenceNumber);
+        inboundBytes_ = makeResponseBytes(firstSequenceNumber_);
 
         const auto skippedResponseLogs = std::vector<Log>{
-            Log{Level::debug, L"Successfully read the response protocol 1498178261"},
-            Log{Level::warning, L"The response protocol with identifier 1498178261 and sequence number 1 will be "
-                                L"skipped because no consumer was found possibly due to a timeout"},
+            Log{Level::debug, "Successfully read the response protocol 1498178261"},
+            Log{Level::warning, "The response protocol with identifier 1498178261 and sequence number 1 will be "
+                                "skipped because no consumer was found possibly due to a timeout"},
         };
 
-        REQUIRE_LOG(
-            skippedResponseLogs, protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer)
+        REQUIRE_LOGGING(
+            skippedResponseLogs,
+            protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_)
         );
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(responses.size() == 1uz);
+        REQUIRE(responses_.size() == 1uz);
 
-        REQUIRE(responses.at(0).getErrorCode() == responseTimeoutErrorCode);
+        REQUIRE(responses_.at(0).getErrorCode() == responseTimeoutErrorCode);
     }
 
-    SECTION("only expired responses are erased and the earliest remaining deadline is returned")
+    TEST_METHOD(only_expired_responses_are_erased_and_the_earliest_remaining_deadline_is_returned)
     {
-        const auto later = future + std::chrono::hours{1};
+        const auto later = future_ + std::chrono::hours{1};
 
-        responseConsumerContainer.insert(firstSequenceNumber, makeConsumer(responses, past));
+        responseConsumerContainer_.insert(firstSequenceNumber_, makeConsumer(responses_, past_));
 
-        responseConsumerContainer.insert(secondSequenceNumber, makeConsumer(otherResponses, future));
+        responseConsumerContainer_.insert(secondSequenceNumber_, makeConsumer(otherResponses_, future_));
 
-        responseConsumerContainer.insert(ProtocolSequenceNumber{3}, makeConsumer(otherResponses, later));
+        responseConsumerContainer_.insert(ProtocolSequenceNumber{3}, makeConsumer(otherResponses_, later));
 
-        const auto earliestDeadline = responseConsumerContainer.eraseTimedOutResponses();
+        const auto earliestDeadline = responseConsumerContainer_.eraseTimedOutResponses();
 
         REQUIRE(earliestDeadline.has_value());
 
-        REQUIRE(earliestDeadline.value() == future);
+        REQUIRE(earliestDeadline.value() == future_);
 
-        REQUIRE(responses.size() == 1uz);
+        REQUIRE(responses_.size() == 1uz);
 
-        REQUIRE(otherResponses.empty());
+        REQUIRE(otherResponses_.empty());
     }
 
-    SECTION("response arriving past its deadline but before erasure receives a timeout failure")
+    TEST_METHOD(response_arriving_past_its_deadline_but_before_erasure_receives_a_timeout_failure)
     {
-        responseConsumerContainer.insert(firstSequenceNumber, makeConsumer(responses, past));
+        responseConsumerContainer_.insert(firstSequenceNumber_, makeConsumer(responses_, past_));
 
-        inboundBytes = makeResponseBytes(firstSequenceNumber);
+        inboundBytes_ = makeResponseBytes(firstSequenceNumber_);
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
-        REQUIRE(responses.size() == 1uz);
+        REQUIRE(responses_.size() == 1uz);
 
-        REQUIRE(responses.at(0).failure());
+        REQUIRE(responses_.at(0).failure());
 
-        REQUIRE(responses.at(0).getErrorCode() == responseTimeoutErrorCode);
+        REQUIRE(responses_.at(0).getErrorCode() == responseTimeoutErrorCode);
 
-        REQUIRE(!responseConsumerContainer.eraseTimedOutResponses().has_value());
+        REQUIRE(!responseConsumerContainer_.eraseTimedOutResponses().has_value());
 
-        REQUIRE(responses.size() == 1uz);
+        REQUIRE(responses_.size() == 1uz);
     }
 
-    SECTION("response arriving before its deadline succeeds and clears the deadline")
+    TEST_METHOD(response_arriving_before_its_deadline_succeeds_and_clears_the_deadline)
     {
-        responseConsumerContainer.insert(firstSequenceNumber, makeConsumer(responses, future));
+        responseConsumerContainer_.insert(firstSequenceNumber_, makeConsumer(responses_, future_));
 
-        REQUIRE(responseConsumerContainer.eraseTimedOutResponses().value() == future);
+        REQUIRE(responseConsumerContainer_.eraseTimedOutResponses().value() == future_);
 
-        inboundBytes = makeResponseBytes(firstSequenceNumber);
+        inboundBytes_ = makeResponseBytes(firstSequenceNumber_);
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
-        REQUIRE(responses.size() == 1uz);
+        REQUIRE(responses_.size() == 1uz);
 
-        REQUIRE(responses.at(0).success());
+        REQUIRE(responses_.at(0).success());
 
-        REQUIRE(!responseConsumerContainer.eraseTimedOutResponses().has_value());
+        REQUIRE(!responseConsumerContainer_.eraseTimedOutResponses().has_value());
     }
 
-    SECTION("response only clears its own deadline when several responses share it")
+    TEST_METHOD(response_only_clears_its_own_deadline_when_several_responses_share_it)
     {
-        responseConsumerContainer.insert(firstSequenceNumber, makeConsumer(responses, future));
+        responseConsumerContainer_.insert(firstSequenceNumber_, makeConsumer(responses_, future_));
 
-        responseConsumerContainer.insert(secondSequenceNumber, makeConsumer(otherResponses, future));
+        responseConsumerContainer_.insert(secondSequenceNumber_, makeConsumer(otherResponses_, future_));
 
-        inboundBytes = makeResponseBytes(firstSequenceNumber);
+        inboundBytes_ = makeResponseBytes(firstSequenceNumber_);
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
-        REQUIRE(responses.size() == 1uz);
+        REQUIRE(responses_.size() == 1uz);
 
-        REQUIRE(otherResponses.empty());
+        REQUIRE(otherResponses_.empty());
 
-        REQUIRE(responseConsumerContainer.eraseTimedOutResponses().value() == future);
+        REQUIRE(responseConsumerContainer_.eraseTimedOutResponses().value() == future_);
 
-        inboundBytes = makeResponseBytes(secondSequenceNumber);
+        inboundBytes_ = makeResponseBytes(secondSequenceNumber_);
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, responseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, responseConsumerContainer_);
 
-        REQUIRE(otherResponses.size() == 1uz);
+        REQUIRE(otherResponses_.size() == 1uz);
 
-        REQUIRE(!responseConsumerContainer.eraseTimedOutResponses().has_value());
+        REQUIRE(!responseConsumerContainer_.eraseTimedOutResponses().has_value());
     }
 
-    SECTION("erased response is aborted and its deadline is removed")
+    TEST_METHOD(erased_response_is_aborted_and_its_deadline_is_removed)
     {
-        responseConsumerContainer.insert(firstSequenceNumber, makeConsumer(responses, future));
+        responseConsumerContainer_.insert(firstSequenceNumber_, makeConsumer(responses_, future_));
 
-        responseConsumerContainer.insert(secondSequenceNumber, makeConsumer(otherResponses, future));
+        responseConsumerContainer_.insert(secondSequenceNumber_, makeConsumer(otherResponses_, future_));
 
-        responseConsumerContainer.erase(firstSequenceNumber);
+        responseConsumerContainer_.erase(firstSequenceNumber_);
 
-        REQUIRE(responses.size() == 1uz);
+        REQUIRE(responses_.size() == 1uz);
 
-        REQUIRE(responses.at(0).failure());
+        REQUIRE(responses_.at(0).failure());
 
-        REQUIRE(responses.at(0).getErrorCode() == responseAbortedErrorCode);
+        REQUIRE(responses_.at(0).getErrorCode() == responseAbortedErrorCode);
 
-        REQUIRE(otherResponses.empty());
+        REQUIRE(otherResponses_.empty());
 
-        REQUIRE(responseConsumerContainer.eraseTimedOutResponses().value() == future);
+        REQUIRE(responseConsumerContainer_.eraseTimedOutResponses().value() == future_);
 
-        responseConsumerContainer.erase(secondSequenceNumber);
+        responseConsumerContainer_.erase(secondSequenceNumber_);
 
-        REQUIRE(otherResponses.size() == 1uz);
+        REQUIRE(otherResponses_.size() == 1uz);
 
-        REQUIRE(!responseConsumerContainer.eraseTimedOutResponses().has_value());
+        REQUIRE(!responseConsumerContainer_.eraseTimedOutResponses().has_value());
     }
 
-    SECTION("erasing an unknown sequence number has no effect")
+    TEST_METHOD(erasing_an_unknown_sequence_number_has_no_effect)
     {
-        responseConsumerContainer.insert(firstSequenceNumber, makeConsumer(responses, future));
+        responseConsumerContainer_.insert(firstSequenceNumber_, makeConsumer(responses_, future_));
 
-        responseConsumerContainer.erase(secondSequenceNumber);
+        responseConsumerContainer_.erase(secondSequenceNumber_);
 
-        REQUIRE(responses.empty());
+        REQUIRE(responses_.empty());
 
-        REQUIRE(responseConsumerContainer.eraseTimedOutResponses().value() == future);
+        REQUIRE(responseConsumerContainer_.eraseTimedOutResponses().value() == future_);
     }
 
-    SECTION("responses are routed to the given container")
+    TEST_METHOD(responses_are_routed_to_the_given_container)
     {
         auto acceptedSocketResponseConsumerContainer = ResponseConsumerContainer{};
 
-        acceptedSocketResponseConsumerContainer.insert(firstSequenceNumber, makeConsumer(responses, noDeadline));
+        acceptedSocketResponseConsumerContainer.insert(firstSequenceNumber_, makeConsumer(responses_, noDeadline_));
 
-        inboundBytes = makeResponseBytes(firstSequenceNumber);
+        inboundBytes_ = makeResponseBytes(firstSequenceNumber_);
 
-        protocolReader.readInboundBytes(inboundBytes, outboundBytes, acceptedSocketResponseConsumerContainer);
+        protocolReader_.readInboundBytes(inboundBytes_, outboundBytes_, acceptedSocketResponseConsumerContainer);
 
-        REQUIRE(inboundBytes.empty());
+        REQUIRE(inboundBytes_.empty());
 
-        REQUIRE(responses.size() == 1uz);
+        REQUIRE(responses_.size() == 1uz);
 
-        REQUIRE(responses.at(0).success());
+        REQUIRE(responses_.at(0).success());
     }
 
-    SECTION("pending responses are aborted when the container is destroyed")
+    TEST_METHOD(pending_responses_are_aborted_when_the_container_is_destroyed)
     {
         {
             auto localResponseConsumerContainer = ResponseConsumerContainer{};
 
-            localResponseConsumerContainer.insert(firstSequenceNumber, makeConsumer(responses, future));
+            localResponseConsumerContainer.insert(firstSequenceNumber_, makeConsumer(responses_, future_));
 
-            REQUIRE(responses.empty());
+            REQUIRE(responses_.empty());
         }
 
-        REQUIRE(responses.size() == 1uz);
+        REQUIRE(responses_.size() == 1uz);
 
-        REQUIRE(responses.at(0).failure());
+        REQUIRE(responses_.at(0).failure());
 
-        REQUIRE(responses.at(0).getErrorCode() == responseAbortedErrorCode);
+        REQUIRE(responses_.at(0).getErrorCode() == responseAbortedErrorCode);
     }
 
-    SECTION("one shot response consumer")
+    TEST_METHOD(one_shot_response_consumer_invoke_delivers_the_response_once)
     {
         const auto successfulResponse = Response::fromSuccess(MyRequest::Response{});
 
-        SECTION("invoke delivers the response once")
-        {
-            auto consumer = makeConsumer(responses, future);
+        auto consumer = makeConsumer(responses_, future_);
 
-            REQUIRE(consumer.invoke(std::any{successfulResponse}));
+        REQUIRE(consumer.invoke(std::any{successfulResponse}));
 
-            REQUIRE(!consumer.invoke(std::any{successfulResponse}));
+        REQUIRE(!consumer.invoke(std::any{successfulResponse}));
 
-            REQUIRE(responses.size() == 1uz);
+        REQUIRE(responses_.size() == 1uz);
 
-            REQUIRE(responses.at(0).success());
-        }
-
-        SECTION("invoke past the deadline delivers a timeout failure")
-        {
-            auto consumer = makeConsumer(responses, past);
-
-            REQUIRE(consumer.hasTimedOut());
-
-            REQUIRE(consumer.invoke(std::any{successfulResponse}));
-
-            REQUIRE(responses.size() == 1uz);
-
-            REQUIRE(responses.at(0).getErrorCode() == responseTimeoutErrorCode);
-        }
-
-        SECTION("destruction delivers an aborted failure")
-        {
-            {
-                const auto consumer = makeConsumer(responses, noDeadline);
-
-                REQUIRE(!consumer.hasTimedOut());
-            }
-
-            REQUIRE(responses.size() == 1uz);
-
-            REQUIRE(responses.at(0).getErrorCode() == responseAbortedErrorCode);
-        }
-
-        SECTION("destruction past the deadline delivers a timeout failure")
-        {
-            {
-                const auto consumer = makeConsumer(responses, past);
-            }
-
-            REQUIRE(responses.size() == 1uz);
-
-            REQUIRE(responses.at(0).getErrorCode() == responseTimeoutErrorCode);
-        }
-
-        SECTION("move construction transfers the single invocation")
-        {
-            {
-                auto source = makeConsumer(responses, noDeadline);
-
-                auto destination = OneShotResponseConsumer{std::move(source)};
-
-                REQUIRE(responses.empty());
-
-                REQUIRE(destination.invoke(std::any{successfulResponse}));
-            }
-
-            REQUIRE(responses.size() == 1uz);
-
-            REQUIRE(responses.at(0).success());
-        }
-
-        SECTION("move assignment aborts the replaced consumer")
-        {
-            {
-                auto replaced = makeConsumer(otherResponses, noDeadline);
-
-                auto source = makeConsumer(responses, noDeadline);
-
-                replaced = std::move(source);
-
-                REQUIRE(otherResponses.size() == 1uz);
-
-                REQUIRE(otherResponses.at(0).getErrorCode() == responseAbortedErrorCode);
-
-                REQUIRE(responses.empty());
-
-                REQUIRE(replaced.invoke(std::any{successfulResponse}));
-            }
-
-            REQUIRE(otherResponses.size() == 1uz);
-
-            REQUIRE(responses.size() == 1uz);
-
-            REQUIRE(responses.at(0).success());
-        }
+        REQUIRE(responses_.at(0).success());
     }
 
-    SECTION("deadline from timeout")
+    TEST_METHOD(one_shot_response_consumer_invoke_past_the_deadline_delivers_a_timeout_failure)
+    {
+        const auto successfulResponse = Response::fromSuccess(MyRequest::Response{});
+
+        auto consumer = makeConsumer(responses_, past_);
+
+        REQUIRE(consumer.hasTimedOut());
+
+        REQUIRE(consumer.invoke(std::any{successfulResponse}));
+
+        REQUIRE(responses_.size() == 1uz);
+
+        REQUIRE(responses_.at(0).getErrorCode() == responseTimeoutErrorCode);
+    }
+
+    TEST_METHOD(one_shot_response_consumer_destruction_delivers_an_aborted_failure)
+    {
+        const auto successfulResponse = Response::fromSuccess(MyRequest::Response{});
+
+        {
+            const auto consumer = makeConsumer(responses_, noDeadline_);
+
+            REQUIRE(!consumer.hasTimedOut());
+        }
+
+        REQUIRE(responses_.size() == 1uz);
+
+        REQUIRE(responses_.at(0).getErrorCode() == responseAbortedErrorCode);
+    }
+
+    TEST_METHOD(one_shot_response_consumer_destruction_past_the_deadline_delivers_a_timeout_failure)
+    {
+        const auto successfulResponse = Response::fromSuccess(MyRequest::Response{});
+
+        {
+            const auto consumer = makeConsumer(responses_, past_);
+        }
+
+        REQUIRE(responses_.size() == 1uz);
+
+        REQUIRE(responses_.at(0).getErrorCode() == responseTimeoutErrorCode);
+    }
+
+    TEST_METHOD(one_shot_response_consumer_move_construction_transfers_the_single_invocation)
+    {
+        const auto successfulResponse = Response::fromSuccess(MyRequest::Response{});
+
+        {
+            auto source = makeConsumer(responses_, noDeadline_);
+
+            auto destination = OneShotResponseConsumer{std::move(source)};
+
+            REQUIRE(responses_.empty());
+
+            REQUIRE(destination.invoke(std::any{successfulResponse}));
+        }
+
+        REQUIRE(responses_.size() == 1uz);
+
+        REQUIRE(responses_.at(0).success());
+    }
+
+    TEST_METHOD(one_shot_response_consumer_move_assignment_aborts_the_replaced_consumer)
+    {
+        const auto successfulResponse = Response::fromSuccess(MyRequest::Response{});
+
+        {
+            auto replaced = makeConsumer(otherResponses_, noDeadline_);
+
+            auto source = makeConsumer(responses_, noDeadline_);
+
+            replaced = std::move(source);
+
+            REQUIRE(otherResponses_.size() == 1uz);
+
+            REQUIRE(otherResponses_.at(0).getErrorCode() == responseAbortedErrorCode);
+
+            REQUIRE(responses_.empty());
+
+            REQUIRE(replaced.invoke(std::any{successfulResponse}));
+        }
+
+        REQUIRE(otherResponses_.size() == 1uz);
+
+        REQUIRE(responses_.size() == 1uz);
+
+        REQUIRE(responses_.at(0).success());
+    }
+
+    TEST_METHOD(deadline_from_timeout_regular_timeout)
     {
         using std::chrono::milliseconds;
 
-        SECTION("regular timeout")
-        {
-            const auto before = Clock::now();
+        const auto before = Clock::now();
 
-            const auto deadline = getDeadlineFromTimeout(milliseconds{1000});
+        const auto deadline = getDeadlineFromTimeout(milliseconds{1000});
 
-            REQUIRE(deadline >= before + milliseconds{1000});
+        REQUIRE(deadline >= before + milliseconds{1000});
 
-            REQUIRE(deadline <= Clock::now() + milliseconds{1000});
-        }
-
-        SECTION("maximum timeout doesn't overflow")
-        {
-            const auto now = Clock::now();
-
-            const auto deadline = getDeadlineFromTimeout(milliseconds::max());
-
-            REQUIRE(deadline > now + std::chrono::hours{24});
-        }
-
-        SECTION("negative timeouts expire immediately")
-        {
-            const auto negativeDeadline = getDeadlineFromTimeout(milliseconds{-1000});
-
-            const auto minimumDeadline = getDeadlineFromTimeout(milliseconds::min());
-
-            const auto now = Clock::now();
-
-            REQUIRE(negativeDeadline <= now);
-
-            REQUIRE(minimumDeadline <= now);
-        }
+        REQUIRE(deadline <= Clock::now() + milliseconds{1000});
     }
-}
+
+    TEST_METHOD(deadline_from_timeout_maximum_timeout_does_not_overflow)
+    {
+        using std::chrono::milliseconds;
+
+        const auto now = Clock::now();
+
+        const auto deadline = getDeadlineFromTimeout(milliseconds::max());
+
+        REQUIRE(deadline > now + std::chrono::hours{24});
+    }
+
+    TEST_METHOD(deadline_from_timeout_negative_timeouts_expire_immediately)
+    {
+        using std::chrono::milliseconds;
+
+        const auto negativeDeadline = getDeadlineFromTimeout(milliseconds{-1000});
+
+        const auto minimumDeadline = getDeadlineFromTimeout(milliseconds::min());
+
+        const auto now = Clock::now();
+
+        REQUIRE(negativeDeadline <= now);
+
+        REQUIRE(minimumDeadline <= now);
+    }
+
+private:
+    const Clock::time_point past_ = Clock::now() - std::chrono::seconds{1};
+    const Clock::time_point future_ = Clock::now() + std::chrono::hours{1};
+    const std::optional<Clock::time_point> noDeadline_;
+
+    const ProtocolSequenceNumber firstSequenceNumber_{1};
+    const ProtocolSequenceNumber secondSequenceNumber_{2};
+
+    // Declared before the containers because pending consumers are invoked when the containers are destroyed.
+    std::vector<Response> responses_;
+    std::vector<Response> otherResponses_;
+
+    std::vector<uint8_t> inboundBytes_;
+    std::vector<uint8_t> outboundBytes_;
+
+    ResponseConsumerContainer responseConsumerContainer_;
+
+    ProtocolReader protocolReader_;
+};
