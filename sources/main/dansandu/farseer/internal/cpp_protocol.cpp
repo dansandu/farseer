@@ -1,6 +1,7 @@
 #include "dansandu/farseer/internal/cpp_protocol.hpp"
 #include "dansandu/ballotin/string.hpp"
 
+#include <cctype>
 #include <format>
 #include <sstream>
 
@@ -19,9 +20,9 @@ namespace
 
 // clang-format off
 constexpr auto messageClassTemplate = 
-R"(struct PRALINE_EXPORT {0}
+R"(struct {3} {0}
 {{
-    struct PRALINE_EXPORT Metadata
+    struct {3} Metadata
     {{
         static ::dansandu::farseer::ProtocolIdentifier getProtocolIdentifier() noexcept;
 
@@ -43,9 +44,9 @@ R"(struct PRALINE_EXPORT {0}
 )";
 
 constexpr auto requestClassTemplate =
-R"(struct PRALINE_EXPORT {0}
+R"(struct {3} {0}
 {{
-    struct PRALINE_EXPORT Metadata
+    struct {3} Metadata
     {{
         static ::dansandu::farseer::ProtocolIdentifier getProtocolIdentifier() noexcept;
 
@@ -67,9 +68,9 @@ R"(struct PRALINE_EXPORT {0}
 )";
 
 constexpr auto responseClassTemplate =
-R"(    struct PRALINE_EXPORT Response
+R"(    struct {3} Response
     {{
-        struct PRALINE_EXPORT Metadata
+        struct {3} Metadata
         {{
             static ::dansandu::farseer::ProtocolIdentifier getProtocolIdentifier() noexcept;
 
@@ -373,12 +374,15 @@ R"(std::any {0}::Response::Metadata::getFailedResponse(const uint32_t errorCode,
 )";
 // clang-format on
 
-void generateMessages(const std::vector<MessageProtocolDefinition>& messages, std::ostream& stream)
+void generateMessages(
+    const std::vector<MessageProtocolDefinition>& messages, std::ostream& stream, const std::string_view exportMacro
+)
 {
     for (const auto& message : messages)
     {
         stream << std::format(
-            messageClassTemplate, message.name, message.hasStaticSize(), message.getStaticNumberOfBits().getUnderlying()
+            messageClassTemplate, message.name, message.hasStaticSize(),
+            message.getStaticNumberOfBits().getUnderlying(), exportMacro
         );
 
         for (const auto& field : message.fields)
@@ -390,13 +394,15 @@ void generateMessages(const std::vector<MessageProtocolDefinition>& messages, st
     }
 }
 
-void generateRequests(const std::vector<RequestProtocolDefinition>& requests, std::ostream& stream)
+void generateRequests(
+    const std::vector<RequestProtocolDefinition>& requests, std::ostream& stream, const std::string_view exportMacro
+)
 {
     for (const auto& request : requests)
     {
         stream << std::format(
             requestClassTemplate, request.name, request.requestHasStaticSize(),
-            request.getRequestStaticNumberOfBits().getUnderlying()
+            request.getRequestStaticNumberOfBits().getUnderlying(), exportMacro
         );
 
         for (const auto& field : request.requestFields)
@@ -408,7 +414,7 @@ void generateRequests(const std::vector<RequestProtocolDefinition>& requests, st
 
         stream << std::format(
             responseClassTemplate, request.name, request.responseHasStaticSize(),
-            request.getResponseStaticNumberOfBits().getUnderlying()
+            request.getResponseStaticNumberOfBits().getUnderlying(), exportMacro
         );
 
         for (const auto& field : request.responseFields)
@@ -585,7 +591,9 @@ void generateResponseMetadataDefinition(const RequestProtocolDefinition& request
 
 }
 
-std::string generateProtocolCppHeader(const ProtocolDefinition& protocol)
+std::string generateProtocolCppHeader(
+    const ProtocolDefinition& protocol, const std::string_view organization, const std::string_view artifact
+)
 {
     auto stream = std::ostringstream{};
 
@@ -594,12 +602,27 @@ std::string generateProtocolCppHeader(const ProtocolDefinition& protocol)
     const auto cppNamespace = join(split(protocol.fileNamespace, "."), "::");
 
     stream << "#pragma once\n\n"
+           << "#include \"" << organization << "/" << artifact << "/" << "library_export.hpp\"\n"
            << "#include \"dansandu/farseer/common.hpp\"\n\n"
            << "namespace " << cppNamespace << "\n{\n\n";
 
-    generateMessages(protocol.messages, stream);
+    const auto toUppercase = [](const auto& string)
+    {
+        auto copy = static_cast<std::string>(string);
 
-    generateRequests(protocol.requests, stream);
+        for (auto& character : copy)
+        {
+            character = static_cast<char>(std::toupper(static_cast<unsigned char>(character)));
+        }
+
+        return copy;
+    };
+
+    const auto exportMacro = toUppercase(organization) + "_" + toUppercase(artifact) + "_EXPORT";
+
+    generateMessages(protocol.messages, stream, exportMacro);
+
+    generateRequests(protocol.requests, stream, exportMacro);
 
     stream << "}\n";
 

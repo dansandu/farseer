@@ -21,14 +21,15 @@ message MyMessage
 
         const auto expectedHeader = R"(#pragma once
 
+#include "organization/artifact/library_export.hpp"
 #include "dansandu/farseer/common.hpp"
 
 namespace organization::artifact::protocol
 {
 
-struct PRALINE_EXPORT MyMessage
+struct ORGANIZATION_ARTIFACT_EXPORT MyMessage
 {
-    struct PRALINE_EXPORT Metadata
+    struct ORGANIZATION_ARTIFACT_EXPORT Metadata
     {
         static ::dansandu::farseer::ProtocolIdentifier getProtocolIdentifier() noexcept;
 
@@ -168,7 +169,7 @@ const auto DANSANDU_JOURNEY_UNIQUE_NAME =
 
         const auto protocol = parseProtocolDefinition(text);
 
-        const auto header = generateProtocolCppHeader(protocol);
+        const auto header = generateProtocolCppHeader(protocol, "organization", "artifact");
 
         REQUIRE(header == expectedHeader);
 
@@ -196,14 +197,15 @@ request MyRequest
 
         const auto expectedHeader = R"(#pragma once
 
+#include "organization/artifact/library_export.hpp"
 #include "dansandu/farseer/common.hpp"
 
 namespace organization::artifact::protocol
 {
 
-struct PRALINE_EXPORT MyRequest
+struct ORGANIZATION_ARTIFACT_EXPORT MyRequest
 {
-    struct PRALINE_EXPORT Metadata
+    struct ORGANIZATION_ARTIFACT_EXPORT Metadata
     {
         static ::dansandu::farseer::ProtocolIdentifier getProtocolIdentifier() noexcept;
 
@@ -225,9 +227,9 @@ struct PRALINE_EXPORT MyRequest
     std::string user;
     std::string password;
 
-    struct PRALINE_EXPORT Response
+    struct ORGANIZATION_ARTIFACT_EXPORT Response
     {
-        struct PRALINE_EXPORT Metadata
+        struct ORGANIZATION_ARTIFACT_EXPORT Metadata
         {
             static ::dansandu::farseer::ProtocolIdentifier getProtocolIdentifier() noexcept;
 
@@ -490,12 +492,33 @@ const auto DANSANDU_JOURNEY_UNIQUE_NAME =
 )";
         const auto protocol = parseProtocolDefinition(text);
 
-        const auto header = generateProtocolCppHeader(protocol);
+        const auto header = generateProtocolCppHeader(protocol, "organization", "artifact");
 
         REQUIRE(header == expectedHeader);
 
         const auto source = generateProtocolCppSource(protocol);
 
         REQUIRE(source == expectedSource);
+    }
+
+    SECTION("export macro with non-letter characters")
+    {
+        const auto text = R"(namespace my_organization.artifact_2.protocol;
+
+message MyMessage
+{
+    i32 integer;
+}
+)";
+
+        const auto protocol = parseProtocolDefinition(text);
+
+        const auto header = generateProtocolCppHeader(protocol, "my_organization", "artifact_2");
+
+        REQUIRE(header.find("#include \"my_organization/artifact_2/library_export.hpp\"\n") != std::string::npos);
+
+        REQUIRE(header.find("struct MY_ORGANIZATION_ARTIFACT_2_EXPORT MyMessage\n") != std::string::npos);
+
+        REQUIRE(header.find("    struct MY_ORGANIZATION_ARTIFACT_2_EXPORT Metadata\n") != std::string::npos);
     }
 }

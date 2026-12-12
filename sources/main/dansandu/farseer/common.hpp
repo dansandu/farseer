@@ -4,6 +4,7 @@
 #include "dansandu/ballotin/type_prototype.hpp"
 #include "dansandu/farseer/exception.hpp"
 #include "dansandu/farseer/expected.hpp"
+#include "dansandu/farseer/library_export.hpp"
 
 #include <any>
 #include <chrono>
@@ -96,7 +97,7 @@ enum class SocketEvent
     clientAborted,
 };
 
-PRALINE_EXPORT const char* toString(const SocketEvent event);
+DANSANDU_FARSEER_EXPORT const char* toString(const SocketEvent event);
 
 // If the function returns false or throws an exception, bitsOffset is unspecified. Callers must pass a copy and update
 // the original only on success. The protocol parameter is left unchanged if the function fails.
@@ -117,7 +118,7 @@ using ResponseWithHeaderSerializer =
 // Constructs a std::any from an object of type Expected<Response> with a given error code and error message.
 using FailedResponseProducer = std::any (*)(const uint32_t errorCode, const std::string& errorMessage) noexcept;
 
-class PRALINE_EXPORT OneShotResponseConsumer
+class DANSANDU_FARSEER_EXPORT OneShotResponseConsumer
 {
 public:
     OneShotResponseConsumer(
@@ -157,7 +158,7 @@ private:
 
 // Returns the time point that lies the given timeout away from now. A negative timeout is treated as zero and a timeout
 // which would overflow the time point is clamped to the latest representable deadline.
-PRALINE_EXPORT std::chrono::steady_clock::time_point
+DANSANDU_FARSEER_EXPORT std::chrono::steady_clock::time_point
 getDeadlineFromTimeout(const std::chrono::milliseconds timeout) noexcept;
 
 void wrapInTryCatchAndInvokeProtocolConsumer(

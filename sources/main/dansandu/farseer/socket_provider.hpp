@@ -2,6 +2,7 @@
 
 #include "dansandu/farseer/common.hpp"
 #include "dansandu/farseer/exception.hpp"
+#include "dansandu/farseer/library_export.hpp"
 
 #include <any>
 #include <chrono>
@@ -13,7 +14,7 @@
 namespace dansandu::farseer::socket_provider
 {
 
-class PRALINE_EXPORT SocketProvider
+class DANSANDU_FARSEER_EXPORT SocketProvider
 {
 public:
     explicit SocketProvider(const bool initializeWsa);

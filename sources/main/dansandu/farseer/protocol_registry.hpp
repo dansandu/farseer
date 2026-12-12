@@ -1,6 +1,7 @@
 #pragma once
 
 #include "dansandu/farseer/common.hpp"
+#include "dansandu/farseer/library_export.hpp"
 
 #include <any>
 #include <map>
@@ -25,7 +26,7 @@ struct ProtocolDescriptor
     FailedResponseProducer failedResponseProducer;
 };
 
-class PRALINE_EXPORT ProtocolRegistry
+class DANSANDU_FARSEER_EXPORT ProtocolRegistry
 {
 public:
     static ProtocolRegistry& getGlobalInstance();
