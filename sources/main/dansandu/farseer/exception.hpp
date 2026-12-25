@@ -100,6 +100,12 @@ public:
     using ProtocolValidationError::ProtocolValidationError;
 };
 
+class InvalidProtocolNamespaceError : public ProtocolValidationError
+{
+public:
+    using ProtocolValidationError::ProtocolValidationError;
+};
+
 class InternalSocketError : public dansandu::journey::exception::WideException
 {
 public:

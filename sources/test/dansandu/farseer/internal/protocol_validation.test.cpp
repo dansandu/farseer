@@ -6,6 +6,7 @@
 using dansandu::farseer::ProtocolSize;
 using dansandu::farseer::exception::DuplicateFieldNameError;
 using dansandu::farseer::exception::DuplicateProtocolNameError;
+using dansandu::farseer::exception::InvalidProtocolNamespaceError;
 using dansandu::farseer::exception::MessageNameNotDefinedError;
 using dansandu::farseer::exception::ProtocolFieldSelfReferenceError;
 using dansandu::farseer::internal::protocol_definition::FieldDefinition;
@@ -15,6 +16,7 @@ using dansandu::farseer::internal::protocol_definition::RequestProtocolDefinitio
 using dansandu::farseer::internal::protocol_definition::Type;
 using dansandu::farseer::internal::protocol_definition::TypeDefinition;
 using dansandu::farseer::internal::protocol_validation::validateProtocolDefinition;
+using dansandu::farseer::internal::protocol_validation::validateProtocolNamespace;
 
 TEST_CASE("protocol_validation")
 {
@@ -316,5 +318,34 @@ TEST_CASE("protocol_validation")
         };
 
         REQUIRE_THROW(DuplicateFieldNameError, validateProtocolDefinition(protocolDefinition));
+    }
+
+    SECTION("namespace inside organization and artifact")
+    {
+        const auto protocolDefinition = ProtocolDefinition{
+            .fileNamespace = "organization.artifact.module",
+            .messages = {},
+            .requests = {},
+        };
+
+        validateProtocolNamespace(protocolDefinition, "organization", "artifact");
+    }
+
+    SECTION("namespace outside organization and artifact")
+    {
+        for (const auto fileNamespace :
+             {"other.artifact.module", "organization.other.module", "organization.artifact2.module",
+              "organization.artifact", "module"})
+        {
+            const auto protocolDefinition = ProtocolDefinition{
+                .fileNamespace = fileNamespace,
+                .messages = {},
+                .requests = {},
+            };
+
+            REQUIRE_THROW(
+                InvalidProtocolNamespaceError, validateProtocolNamespace(protocolDefinition, "organization", "artifact")
+            );
+        }
     }
 }

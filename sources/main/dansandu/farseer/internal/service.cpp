@@ -1,6 +1,7 @@
 #include "dansandu/ballotin/file_system.hpp"
 #include "dansandu/farseer/internal/cpp_protocol.hpp"
 #include "dansandu/farseer/internal/protocol_definition_parsing.hpp"
+#include "dansandu/farseer/internal/protocol_validation.hpp"
 #include "dansandu/service_runner/service_registry.hpp"
 
 #include <algorithm>
@@ -13,6 +14,7 @@ using dansandu::ballotin::file_system::writeAsciiFile;
 using dansandu::farseer::internal::cpp_protocol::generateProtocolCppHeader;
 using dansandu::farseer::internal::cpp_protocol::generateProtocolCppSource;
 using dansandu::farseer::internal::protocol_definition_parsing::parseProtocolDefinition;
+using dansandu::farseer::internal::protocol_validation::validateProtocolNamespace;
 
 namespace dansandu::farseer::internal::service
 {
@@ -123,6 +125,9 @@ int generateProtocolSourceFiles(const int argumentsCount, const char* const* con
 
     const auto protocolFile = readAsciiFile(values.protocolFilePath);
     const auto protocol = parseProtocolDefinition(protocolFile);
+
+    validateProtocolNamespace(protocol, values.organization, values.artifact);
+
     const auto cppHeader = generateProtocolCppHeader(protocol, values.organization, values.artifact);
     const auto cppSource = generateProtocolCppSource(protocol);
 

@@ -2,12 +2,14 @@
 #include "dansandu/farseer/exception.hpp"
 #include "dansandu/farseer/internal/protocol_definition.hpp"
 
+#include <format>
 #include <set>
 #include <string>
 #include <string_view>
 
 using dansandu::farseer::exception::DuplicateFieldNameError;
 using dansandu::farseer::exception::DuplicateProtocolNameError;
+using dansandu::farseer::exception::InvalidProtocolNamespaceError;
 using dansandu::farseer::exception::MessageNameNotDefinedError;
 using dansandu::farseer::exception::ProtocolFieldSelfReferenceError;
 using dansandu::farseer::internal::protocol_definition::FieldDefinition;
@@ -117,6 +119,21 @@ void validateProtocolDefinition(const ProtocolDefinition& protocol)
     validateMessageDefinitions(protocol.messages, messageNames);
 
     validateRequestDefinitions(protocol.requests, messageNames);
+}
+
+void validateProtocolNamespace(
+    const ProtocolDefinition& protocol, const std::string_view organization, const std::string_view artifact
+)
+{
+    const auto requiredPrefix = std::format("{}.{}.", organization, artifact);
+
+    if (!protocol.fileNamespace.starts_with(requiredPrefix))
+    {
+        THROW(
+            InvalidProtocolNamespaceError, "the protocol namespace ", protocol.fileNamespace, " must start with ",
+            requiredPrefix
+        );
+    }
 }
 
 }
