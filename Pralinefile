@@ -18,4 +18,3 @@ dependencies:
 - organization: dansandu
   artifact: service_runner
   version: 2.0.0.SNAPSHOT
-  scope: test
