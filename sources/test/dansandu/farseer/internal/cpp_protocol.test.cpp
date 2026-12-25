@@ -86,29 +86,26 @@ MyMessage MyMessage::Metadata::deserializeHeaderless(const std::vector<uint8_t>&
 void MyMessage::Metadata::serializeWithHeader(const MyMessage& message, std::vector<uint8_t>& bytes)
 {
     using ::dansandu::ballotin::binary::bitsPerByte;
-    using ::dansandu::farseer::binary_serialization::BinarySerializer;
-    using ::dansandu::farseer::ProtocolIdentifier;
 
     auto bitsOffset = bitsPerByte * bytes.size();
 
-    BinarySerializer<ProtocolIdentifier>::serialize(MyMessage::Metadata::getProtocolIdentifier(), bytes, bitsOffset);
+    ::dansandu::farseer::binary_serialization::BinarySerializer<::dansandu::farseer::ProtocolIdentifier>::serialize(MyMessage::Metadata::getProtocolIdentifier(), bytes, bitsOffset);
 
     if constexpr (MyMessage::Metadata::hasStaticSize)
     {
-        BinarySerializer<MyMessage>::serialize(message, bytes, bitsOffset);
+        ::dansandu::farseer::binary_serialization::BinarySerializer<MyMessage>::serialize(message, bytes, bitsOffset);
     }
     else
     {
         using ::dansandu::ballotin::binary::bitsPerByte;
         using ::dansandu::ballotin::binary::pushBitsMostSignificant;
-        using ::dansandu::farseer::ProtocolSize;
 
         auto dynamicBytes = std::vector<uint8_t>{};
         auto dynamicBitsOffset = size_t{0};
 
-        BinarySerializer<MyMessage>::serialize(message, dynamicBytes, dynamicBitsOffset);
+        ::dansandu::farseer::binary_serialization::BinarySerializer<MyMessage>::serialize(message, dynamicBytes, dynamicBitsOffset);
 
-        BinarySerializer<ProtocolSize>::serialize(ProtocolSize::fromSizeType(dynamicBitsOffset), bytes, bitsOffset);
+        ::dansandu::farseer::binary_serialization::BinarySerializer<::dansandu::farseer::ProtocolSize>::serialize(::dansandu::farseer::ProtocolSize::fromSizeType(dynamicBitsOffset), bytes, bitsOffset);
 
         for (const auto byte : dynamicBytes)
         {
@@ -129,25 +126,24 @@ std::vector<uint8_t> MyMessage::Metadata::serializeWithHeader(const MyMessage& m
 bool MyMessage::Metadata::tryDeserializeWithHeader(const std::vector<uint8_t>& bytes, size_t& bitsOffset, std::any& message)
 {
     using ::dansandu::ballotin::binary::bitsPerByte;
-    using ::dansandu::farseer::binary_serialization::BinarySerializer;
 
     if constexpr (MyMessage::Metadata::hasStaticSize)
     {
         if (bitsPerByte * bytes.size() >= bitsOffset + MyMessage::Metadata::staticNumberOfBits.getUnderlying())
         {
-            message = BinarySerializer<MyMessage>::deserialize(bytes, bitsOffset);
+            message = ::dansandu::farseer::binary_serialization::BinarySerializer<MyMessage>::deserialize(bytes, bitsOffset);
             return true;
         }
     }
     else
     {
-        if (bitsPerByte * bytes.size() >= bitsOffset + bitsPerByte * sizeof(ProtocolSize))
+        if (bitsPerByte * bytes.size() >= bitsOffset + bitsPerByte * sizeof(::dansandu::farseer::ProtocolSize))
         {
-            const auto dynamicNumberOfBits = BinarySerializer<ProtocolSize>::deserialize(bytes, bitsOffset);
+            const auto dynamicNumberOfBits = ::dansandu::farseer::binary_serialization::BinarySerializer<::dansandu::farseer::ProtocolSize>::deserialize(bytes, bitsOffset);
 
             if (bitsPerByte * bytes.size() >= bitsOffset + dynamicNumberOfBits.getUnderlying())
             {
-                message = BinarySerializer<MyMessage>::deserialize(bytes, bitsOffset);
+                message = ::dansandu::farseer::binary_serialization::BinarySerializer<MyMessage>::deserialize(bytes, bitsOffset);
 
                 return true;
             }
@@ -243,7 +239,7 @@ struct ORGANIZATION_ARTIFACT_EXPORT MyRequest
 
             static bool tryDeserializeWithHeader(const std::vector<uint8_t>& bytes, size_t& bitsOffset, ::dansandu::farseer::ProtocolSequenceNumber& sequenceNumber, std::any& response);
 
-            static std::any invokeRequestCallback(const UniqueFunction<Response(MyRequest&&)>& callback, std::any&& request);
+            static std::any invokeRequestCallback(const ::dansandu::farseer::UniqueFunction<Response(MyRequest&&)>& callback, std::any&& request);
 
             static std::any getFailedResponse(const uint32_t errorCode, const std::string& errorMessage) noexcept;
 
@@ -291,31 +287,28 @@ MyRequest MyRequest::Metadata::deserializeHeaderless(const std::vector<uint8_t>&
 void MyRequest::Metadata::serializeWithHeader(const MyRequest& request, const ::dansandu::farseer::ProtocolSequenceNumber sequenceNumber, std::vector<uint8_t>& bytes)
 {
     using ::dansandu::ballotin::binary::bitsPerByte;
-    using ::dansandu::farseer::binary_serialization::BinarySerializer;
-    using ::dansandu::farseer::ProtocolSequenceNumber;
 
     auto bitsOffset = bitsPerByte * bytes.size();
 
-    BinarySerializer<ProtocolIdentifier>::serialize(MyRequest::Metadata::getProtocolIdentifier(), bytes, bitsOffset);
+    ::dansandu::farseer::binary_serialization::BinarySerializer<::dansandu::farseer::ProtocolIdentifier>::serialize(MyRequest::Metadata::getProtocolIdentifier(), bytes, bitsOffset);
 
-    BinarySerializer<ProtocolSequenceNumber>::serialize(sequenceNumber, bytes, bitsOffset);
+    ::dansandu::farseer::binary_serialization::BinarySerializer<::dansandu::farseer::ProtocolSequenceNumber>::serialize(sequenceNumber, bytes, bitsOffset);
 
     if constexpr (MyRequest::Metadata::hasStaticSize)
     {
-        BinarySerializer<MyRequest>::serialize(request, bytes, bitsOffset);
+        ::dansandu::farseer::binary_serialization::BinarySerializer<MyRequest>::serialize(request, bytes, bitsOffset);
     }
     else
     {
         using ::dansandu::ballotin::binary::bitsPerByte;
         using ::dansandu::ballotin::binary::pushBitsMostSignificant;
-        using ::dansandu::farseer::ProtocolSize;
 
         auto dynamicBytes = std::vector<uint8_t>{};
         auto dynamicBitsOffset = size_t{0};
 
-        BinarySerializer<MyRequest>::serialize(request, dynamicBytes, dynamicBitsOffset);
+        ::dansandu::farseer::binary_serialization::BinarySerializer<MyRequest>::serialize(request, dynamicBytes, dynamicBitsOffset);
 
-        BinarySerializer<ProtocolSize>::serialize(ProtocolSize::fromSizeType(dynamicBitsOffset), bytes, bitsOffset);
+        ::dansandu::farseer::binary_serialization::BinarySerializer<::dansandu::farseer::ProtocolSize>::serialize(::dansandu::farseer::ProtocolSize::fromSizeType(dynamicBitsOffset), bytes, bitsOffset);
 
         for (const auto byte : dynamicBytes)
         {
@@ -336,30 +329,29 @@ std::vector<uint8_t> MyRequest::Metadata::serializeWithHeader(const MyRequest& r
 bool MyRequest::Metadata::tryDeserializeWithHeader(const std::vector<uint8_t>& bytes, size_t& bitsOffset, ::dansandu::farseer::ProtocolSequenceNumber& sequenceNumber, std::any& request)
 {
     using ::dansandu::ballotin::binary::bitsPerByte;
-    using ::dansandu::farseer::binary_serialization::BinarySerializer;
 
     if constexpr (MyRequest::Metadata::hasStaticSize)
     {
-        if (bitsPerByte * bytes.size() >= bitsOffset + bitsPerByte * sizeof(ProtocolSequenceNumber) +
+        if (bitsPerByte * bytes.size() >= bitsOffset + bitsPerByte * sizeof(::dansandu::farseer::ProtocolSequenceNumber) +
                                               MyRequest::Metadata::staticNumberOfBits.getUnderlying())
         {
-            sequenceNumber = BinarySerializer<ProtocolSequenceNumber>::deserialize(bytes, bitsOffset);
-            request = BinarySerializer<MyRequest>::deserialize(bytes, bitsOffset);
+            sequenceNumber = ::dansandu::farseer::binary_serialization::BinarySerializer<::dansandu::farseer::ProtocolSequenceNumber>::deserialize(bytes, bitsOffset);
+            request = ::dansandu::farseer::binary_serialization::BinarySerializer<MyRequest>::deserialize(bytes, bitsOffset);
             return true;
         }
     }
     else
     {
         if (bitsPerByte * bytes.size() >=
-            bitsOffset + bitsPerByte * sizeof(ProtocolSequenceNumber) + bitsPerByte * sizeof(ProtocolSize))
+            bitsOffset + bitsPerByte * sizeof(::dansandu::farseer::ProtocolSequenceNumber) + bitsPerByte * sizeof(::dansandu::farseer::ProtocolSize))
         {
-            sequenceNumber = BinarySerializer<ProtocolSequenceNumber>::deserialize(bytes, bitsOffset);
+            sequenceNumber = ::dansandu::farseer::binary_serialization::BinarySerializer<::dansandu::farseer::ProtocolSequenceNumber>::deserialize(bytes, bitsOffset);
 
-            const auto dynamicNumberOfBits = BinarySerializer<ProtocolSize>::deserialize(bytes, bitsOffset);
+            const auto dynamicNumberOfBits = ::dansandu::farseer::binary_serialization::BinarySerializer<::dansandu::farseer::ProtocolSize>::deserialize(bytes, bitsOffset);
 
             if (bitsPerByte * bytes.size() >= bitsOffset + dynamicNumberOfBits.getUnderlying())
             {
-                request = BinarySerializer<MyRequest>::deserialize(bytes, bitsOffset);
+                request = ::dansandu::farseer::binary_serialization::BinarySerializer<MyRequest>::deserialize(bytes, bitsOffset);
 
                 return true;
             }
@@ -389,28 +381,23 @@ MyRequest::Response MyRequest::Response::Metadata::deserializeHeaderless(const s
 
 void MyRequest::Response::Metadata::serializeWithHeader(const std::any& response, const ::dansandu::farseer::ProtocolSequenceNumber sequenceNumber, std::vector<uint8_t>& bytes)
 {
-    using ::dansandu::farseer::binary_serialization::BinarySerializer;
     using ::dansandu::ballotin::binary::bitsPerByte;
     using ::dansandu::ballotin::binary::pushBitsMostSignificant;
-    using ::dansandu::farseer::ProtocolSize;
-    using ::dansandu::farseer::ProtocolIdentifier;
-    using ::dansandu::farseer::ProtocolSequenceNumber;
-    using ::dansandu::farseer::Expected;
 
-    const auto& casted = std::any_cast<const Expected<MyRequest::Response>&>(response);
+    const auto& casted = std::any_cast<const ::dansandu::farseer::Expected<MyRequest::Response>&>(response);
 
     auto bitsOffset = bitsPerByte * bytes.size();
 
-    BinarySerializer<ProtocolIdentifier>::serialize(MyRequest::Response::Metadata::getProtocolIdentifier(), bytes, bitsOffset);
+    ::dansandu::farseer::binary_serialization::BinarySerializer<::dansandu::farseer::ProtocolIdentifier>::serialize(MyRequest::Response::Metadata::getProtocolIdentifier(), bytes, bitsOffset);
 
-    BinarySerializer<ProtocolSequenceNumber>::serialize(sequenceNumber, bytes, bitsOffset);
+    ::dansandu::farseer::binary_serialization::BinarySerializer<::dansandu::farseer::ProtocolSequenceNumber>::serialize(sequenceNumber, bytes, bitsOffset);
 
     auto dynamicBytes = std::vector<uint8_t>{};
     auto dynamicBitsOffset = size_t{0};
 
-    BinarySerializer<Expected<MyRequest::Response>>::serialize(casted, dynamicBytes, dynamicBitsOffset);
+    ::dansandu::farseer::binary_serialization::BinarySerializer<::dansandu::farseer::Expected<MyRequest::Response>>::serialize(casted, dynamicBytes, dynamicBitsOffset);
 
-    BinarySerializer<ProtocolSize>::serialize(ProtocolSize::fromSizeType(dynamicBitsOffset), bytes, bitsOffset);
+    ::dansandu::farseer::binary_serialization::BinarySerializer<::dansandu::farseer::ProtocolSize>::serialize(::dansandu::farseer::ProtocolSize::fromSizeType(dynamicBitsOffset), bytes, bitsOffset);
 
     for (const auto byte : dynamicBytes)
     {
@@ -430,21 +417,17 @@ std::vector<uint8_t> MyRequest::Response::Metadata::serializeWithHeader(const st
 bool MyRequest::Response::Metadata::tryDeserializeWithHeader(const std::vector<uint8_t>& bytes, size_t& bitsOffset, ::dansandu::farseer::ProtocolSequenceNumber& sequenceNumber, std::any& response)
 {
     using ::dansandu::ballotin::binary::bitsPerByte;
-    using ::dansandu::farseer::binary_serialization::BinarySerializer;
-    using ::dansandu::farseer::ProtocolSize;
-    using ::dansandu::farseer::ProtocolSequenceNumber;
-    using ::dansandu::farseer::Expected;
 
     if (bitsPerByte * bytes.size() >=
-        bitsOffset + bitsPerByte * sizeof(ProtocolSequenceNumber) + bitsPerByte * sizeof(ProtocolSize))
+        bitsOffset + bitsPerByte * sizeof(::dansandu::farseer::ProtocolSequenceNumber) + bitsPerByte * sizeof(::dansandu::farseer::ProtocolSize))
     {
-        sequenceNumber = BinarySerializer<ProtocolSequenceNumber>::deserialize(bytes, bitsOffset);
+        sequenceNumber = ::dansandu::farseer::binary_serialization::BinarySerializer<::dansandu::farseer::ProtocolSequenceNumber>::deserialize(bytes, bitsOffset);
 
-        const auto dynamicNumberOfBits = BinarySerializer<ProtocolSize>::deserialize(bytes, bitsOffset);
+        const auto dynamicNumberOfBits = ::dansandu::farseer::binary_serialization::BinarySerializer<::dansandu::farseer::ProtocolSize>::deserialize(bytes, bitsOffset);
 
         if (bitsPerByte * bytes.size() >= bitsOffset + dynamicNumberOfBits.getUnderlying())
         {
-            response = BinarySerializer<Expected<MyRequest::Response>>::deserialize(bytes, bitsOffset);
+            response = ::dansandu::farseer::binary_serialization::BinarySerializer<::dansandu::farseer::Expected<MyRequest::Response>>::deserialize(bytes, bitsOffset);
 
             return true;
         }
@@ -453,25 +436,23 @@ bool MyRequest::Response::Metadata::tryDeserializeWithHeader(const std::vector<u
     return false;
 }
 
-std::any MyRequest::Response::Metadata::invokeRequestCallback(const UniqueFunction<Response(MyRequest&&)>& callback, std::any&& request)
+std::any MyRequest::Response::Metadata::invokeRequestCallback(const ::dansandu::farseer::UniqueFunction<Response(MyRequest&&)>& callback, std::any&& request)
 {
-    using ::dansandu::farseer::Expected;
-
     try
     {
-        return Expected<Response>::fromSuccess(callback(std::any_cast<MyRequest&&>(std::move(request))));
+        return ::dansandu::farseer::Expected<Response>::fromSuccess(callback(std::any_cast<MyRequest&&>(std::move(request))));
     }
-    catch (const RequestProtocolError& exception)
+    catch (const ::dansandu::farseer::RequestProtocolError& exception)
     {
-        return Expected<Response>::fromFailure(exception.getErrorCode(), exception.getErrorMessage());
+        return ::dansandu::farseer::Expected<Response>::fromFailure(exception.getErrorCode(), exception.getErrorMessage());
     }
     catch (const std::exception& exception)
     {
-        return Expected<Response>::fromInternalServerError(exception.what());
+        return ::dansandu::farseer::Expected<Response>::fromInternalServerError(exception.what());
     }
     catch (...)
     {
-        return Expected<Response>::fromInternalServerError();
+        return ::dansandu::farseer::Expected<Response>::fromInternalServerError();
     }
 }
 
